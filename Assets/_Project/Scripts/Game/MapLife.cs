@@ -614,24 +614,43 @@ namespace BladePath
             }
             if (HiFx && k == "stream")
             {
-                // Течение заметнее (просьба владельца 29.11): рябь атласа бледная (средняя непрозрачность ~17 %), а рамки из редактора
-                // узкие (30×8 точек карты) — её почти не было видно. Теперь: полоса ряби в 2 раза длиннее и в 3 раза шире рамки,
-                // две волны со сдвигом на полцикла (поток не прерывается) и каждая — трижды поверх (ярче без новой картинки).
-                const float Long = 2f, Wide = 3f; const int Waves = 2, Layers = 3;
+                // Течение (просьбы владельца 29.11: «слабо», «всё в такт», «не натурально»). Рябь атласа — спокойно, в один слой,
+                // полоса в 1,5 раза длиннее и в 2 раза шире рамки редактора (30×8 точек карты — почти не видно), две волны со сдвигом
+                // на полцикла, у каждого участка свой сдвиг времени и скорость ±15 %. Поверх — 6 мягких бликов: каждый сам по себе
+                // плывёт вниз по течению 2,2…3,8 с, вспыхивает и гаснет — вода «живёт», а не мигает пятном.
+                const float Long = 1.5f, Wide = 2f; const int Waves = 2, Glints = 6;
                 Rect big = new Rect(r.center.x - r.width * Long * 0.5f, r.center.y - r.height * Wide * 0.5f, r.width * Long, r.height * Wide);
                 float radians = e.angle * Mathf.Deg2Rad;
-                Vector2 direction = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+                Vector2 direction = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)), across = new Vector2(-direction.y, direction.x);
                 float width = big.width * 0.72f;
+                float own = Mathf.Repeat(e.x * 0.1373f + e.y * 0.2917f, 1f), pace = 0.85f + 0.3f * Mathf.Repeat(e.x * 0.0619f + e.y * 0.1471f, 1f);
+                float ts = t * pace + own * (48f / 16f);
                 bool drawn = false;
                 for (int w = 0; w < Waves; w++)
                 {
-                    // Один проход атласа: начало выше по течению, конец ниже; вторая волна — на полцикла позже
-                    float tw = t + w * (48f / 16f) * 0.5f;
+                    float tw = ts + w * (48f / 16f) * 0.5f;
                     float phase = Mathf.Repeat(tw * (16f / 48f), 1f);
                     Vector2 center = big.center + direction * ((phase - 0.5f) * (big.width - width));
                     Rect ripples = new Rect(center.x - width * 0.5f, center.y - big.height * 0.5f, width, big.height);
-                    float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) * 9f);
-                    for (int l = 0; l < Layers; l++) drawn |= AtlasAt("map_ripples", ripples, tw, 16f, e.alpha * fade, e.angle, false);
+                    float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) * 5f);
+                    drawn |= AtlasAt("map_ripples", ripples, tw, 16f, e.alpha * fade, e.angle, false);
+                }
+                Texture2D glint = UiKit.Tex("FX/glow_pool");
+                if (glint != null)
+                {
+                    float px = r.width / Mathf.Max(1f, e.w);   // экранных точек на точку карты
+                    for (int i = 0; i < Glints; i++)
+                    {
+                        float seed = e.x * 0.31f + e.y * 0.17f + i * 1.618f;
+                        float life = 2.2f + 1.6f * H(seed + 1f);
+                        float u = Mathf.Repeat((t + H(seed) * life) / life, 1f);
+                        Vector2 at = big.center + direction * ((u - 0.5f) * big.width) + across * ((H(seed + 2f) - 0.5f) * big.height * 0.8f);
+                        float env = Mathf.Sin(u * Mathf.PI); env *= env;
+                        float flick = 0.6f + 0.4f * Mathf.Sin(t * (2.5f + 2f * H(seed + 3f)) + seed * 7f);
+                        float half = (4f + 5f * H(seed + 4f)) * px;
+                        UiKit.Streak(at - direction * half, at + direction * half, 2.2f * px,
+                            new Color(0.88f, 0.96f, 1f, 0.55f * env * flick * Mathf.Clamp01(e.alpha)), glint);
+                    }
                 }
                 if (drawn) return;
             }
