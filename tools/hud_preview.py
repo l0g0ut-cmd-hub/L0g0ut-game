@@ -161,7 +161,7 @@ for i in range(6):
     draw_tex(ic, tex(f"UI/Battle/btn_{i}"))
     band = (r[0], r[1] + r[3] - 18, r[2], 18)
     draw_tex(band, plate)
-    tr = (band[0] + band[2] * .07, band[1] + band[3] * .14, band[2] * .86, band[3] * .72)
+    tr = (band[0] + band[2] * .07, band[1] + band[3] * .10, band[2] * .86, band[3] * .72)
     if tip_size is None: tip_size = fit_size(tips, tr[2], tr[3], 10)
     label(tr, tips[i], tip_size, INK)
 

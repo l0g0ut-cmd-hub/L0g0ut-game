@@ -2390,7 +2390,7 @@ namespace BladePath
             Rect rr = new Rect(qr.xMax + 6f, qr.center.y - 19f, 128f, 38f);
             Texture2D rp = UiKit.Tex("UI/Battle/Kit/btn_secondary");
             if (rp != null) GUI.DrawTexture(rr, rp); else UiKit.Rect(rr, new Color(0.1f, 0.04f, 0.03f, 0.9f));
-            Label(new Rect(rr.x + rr.width * 0.1f, rr.y + rr.height * 0.18f, rr.width * 0.8f, rr.height * 0.64f), "РАУНД " + round, TStrong, Gold);
+            Label(new Rect(rr.x + rr.width * 0.1f, rr.y + rr.height * 0.2f, rr.width * 0.8f, rr.height * 0.63f), "РАУНД " + round, TStrong, Gold);
         }
 
         static float queueAlpha = 1f;
@@ -2466,7 +2466,7 @@ namespace BladePath
                 Rect band=new Rect(r.x,r.yMax-18,r.width,18);   // плашка подписи на всю ширину кнопки — подпись не мельче 9 точек (18 пикс. при 1080)
                 Texture2D plate=UiKit.Tex("UI/Battle/Kit/hud_slot_label")??UiKit.Tex("UI/Battle/count_plaque");
                 if(plate) GUI.DrawTexture(band,plate);
-                Rect tipR=new Rect(band.x+band.width*.07f,band.y+band.height*.14f,band.width*.86f,band.height*.72f);   // внутри рамки плашки
+                Rect tipR=new Rect(band.x+band.width*.07f,band.y+band.height*.10f,band.width*.86f,band.height*.72f);   // внутри рамки плашки
                 if(tipSize<0f) tipSize=FitSize(tips,tipR.width,tipR.height,10f);   // один размер шрифта у всех подписей
                 Label(tipR,tips[i],tipSize,on?Ink:Dim);
                 if(i==2&&autoOurs)
@@ -2589,7 +2589,7 @@ namespace BladePath
                 Rect cr = new Rect(c.x + rad * 0.28f, c.y + rad * 0.52f, rad * 0.9f, rad * 0.46f);
                 Texture2D cb = UiKit.Tex("UI/Battle/Kit/count_badge") ?? UiKit.Tex("UI/Battle/count_plaque");
                 if (cb != null) GUI.DrawTexture(cr, cb); else UiKit.Rect(cr, new Color(0.08f, 0.03f, 0.02f, 0.85f));
-                Label(new Rect(cr.x + cr.width * 0.2f, cr.y + cr.height * 0.24f, cr.width * 0.6f, cr.height * 0.52f), sp.cost.ToString(), TBody, can ? Gold : Dim);
+                Label(new Rect(cr.x + cr.width * 0.2f, cr.y + cr.height * 0.23f, cr.width * 0.6f, cr.height * 0.52f), sp.cost.ToString(), TBody, can ? Gold : Dim);
                 // первое касание — описание, второе — применить
                 if (GUI.Button(ic, GUIContent.none, GUIStyle.none)) { if (bookFocus == i && can) { bookFocus = -1; Select(i); return; } bookFocus = i; }
             }
@@ -2601,7 +2601,7 @@ namespace BladePath
             if (sec != null)
             {
                 GUI.DrawTexture(xb, sec);
-                Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.2f, xb.width * 0.76f, xb.height * 0.6f), "ЗАКРЫТЬ", TStrong, Ink);
+                Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.22f, xb.width * 0.76f, xb.height * 0.59f), "ЗАКРЫТЬ", TStrong, Ink);
                 close = GUI.Button(xb, GUIContent.none, GUIStyle.none);
             }
             else close = HudButton(xb, "ЗАКРЫТЬ", true, false);
@@ -2656,10 +2656,10 @@ namespace BladePath
             }
             else UiKit.Rect(new Rect(band.x + 4f, band.y + 3f, band.width - 8f, band.height - 6f), new Color(0.11f, 0.035f, 0.025f, 1f));
             Label(body, s.t.Ability.Length > 0 ? s.t.Ability : "без особых способностей", TBody, s.t.Ability.Length > 0 ? Gold : Dim, TextAnchor.MiddleCenter, true);
-            Label(A(690f, 790f, 980f, 860f), "Бойцов: " + s.count + " из " + s.start, TBody, Ink);
+            Label(A(690f, 795f, 980f, 865f), "Бойцов: " + s.count + " из " + s.start, TBody, Ink);
             // «ЗАКРЫТЬ» — подпись в нарисованной кнопке картины (раньше поверх неё рисовалась вторая кнопка со своей рамкой)
             Rect closeR = A(1057f, 767f, 1406f, 882f);
-            Label(A(1082f, 790f, 1381f, 860f), "ЗАКРЫТЬ", TStrong, Gold);
+            Label(A(1082f, 795f, 1381f, 865f), "ЗАКРЫТЬ", TStrong, Gold);
             if (GUI.Button(closeR, GUIContent.none, GUIStyle.none)) info = null;
         }
 
@@ -2705,7 +2705,7 @@ namespace BladePath
                     Rect pl = new Rect(c.x - bw * 0.5f, c.y + d * 0.44f - bh * 0.5f, bw, bh);
                     Texture2D badge = UiKit.Tex("UI/Battle/Kit/count_badge") ?? UiKit.Tex("UI/Battle/count_plaque");
                     if (badge != null) GUI.DrawTexture(pl, badge); else UiKit.Rect(pl, new Color(0.08f, 0.03f, 0.02f, 0.9f));
-                    Label(new Rect(pl.x + pl.width * 0.18f, pl.y + pl.height * 0.28f, pl.width * 0.64f, pl.height * 0.48f),
+                    Label(new Rect(pl.x + pl.width * 0.18f, pl.y + pl.height * 0.26f, pl.width * 0.64f, pl.height * 0.48f),
                         lost > 0 ? "−" + lost : "0", TStrong, lost > 0 ? BannerDefeat : Dim, TextAnchor.MiddleCenter, false, lost > 0);
                     q++;
                 }
@@ -2714,7 +2714,7 @@ namespace BladePath
             Label(Px(352, 819, 744, 60), line, TBody, Ink,TextAnchor.MiddleCenter,true);   // внутри плашки (818…880 на картине), шрифт ужмётся
             string main = mapNode >= 0 || neutralDone != null ? "НА КАРТУ" : fromEstate ? "В ПОМЕСТЬЕ" : "ЕЩЁ БОЙ";
             Rect mb = Px(476, 914, 496, 84);   // кнопка целиком (нажатие)
-            Label(Px(520, 924, 408, 63), main, TStrong, Gold);   // красная середина кнопки: x по центру окна, строки 922…989
+            Label(Px(520, 932, 408, 62), main, TStrong, Gold);   // красная середина кнопки между золотыми кромками: строки 930…996 (tools/check_centering.py)
             if (GUI.Button(mb, GUIContent.none, GUIStyle.none))
             {
                 if (neutralDone != null) { System.Action<bool> cb = neutralDone; neutralDone = null; cb(won); Close(); returned = true; }
@@ -2730,7 +2730,7 @@ namespace BladePath
                 if (sec != null)
                 {
                     GUI.DrawTexture(xb, sec);
-                    Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.2f, xb.width * 0.76f, xb.height * 0.6f), "ВЫЙТИ", TStrong, Ink);
+                    Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.22f, xb.width * 0.76f, xb.height * 0.59f), "ВЫЙТИ", TStrong, Ink);
                     if (GUI.Button(xb, GUIContent.none, GUIStyle.none)) Close();
                 }
                 else if (HudButton(xb, "ВЫЙТИ", true, false)) Close();
