@@ -1801,7 +1801,6 @@ namespace BladePath
             OursTint = new Color(0.5f, 0.72f, 1f), FoeTint = new Color(1f, 0.45f, 0.4f), Spirit = new Color(0.66f, 0.84f, 1f);
         const float DisabledA = 0.4f;                         // прозрачность недоступного (было 0,38 / 0,4 / 0,5 / 0,55)
         const float TCaption = 9.5f, TBody = 11f, TStrong = 13f, THead = 16f, TTitle = 22f;   // шкала шрифтов (точки; ×2 = пикс. при 1080)
-        const float TBanner = 30f;                                            // заголовок на знамени окна итога
         static readonly Color BannerDefeat = new Color(1f, 0.9f, 0.78f);      // светлый заголовок поражения (на красном знамени)
         struct Shot { public Vector2 a, b; public float t0, dur; public bool magic; }
         class Float { public Vector2 p; public string s; public float t0; public Color col = Color.white; public int icon = -1; }
@@ -2228,6 +2227,47 @@ namespace BladePath
             }
             battleLabel.normal.textColor=color;GUI.Label(r,caption,battleLabel);GUI.matrix=matrix;
         }
+        // Надпись дугой: буквы стоят на параболе y = center.y - bend·u² (u — смещение от середины, вирт. точки) и повёрнуты
+        // по касательной. bend > 0 — середина ниже краёв, как у провисшего знамени. Обводка со всех сторон и тень — как у Label.
+        static void ArcLabel(Vector2 center, float bend, string value, float size, Color color)
+        {
+            if(Event.current.type!=EventType.Repaint || string.IsNullOrEmpty(value)) return;
+            if(battleLabel==null)
+                battleLabel=new GUIStyle(GUI.skin.label){font=Resources.Load<Font>("Fonts/OldStandard-Bold"),fontStyle=FontStyle.Bold,
+                    clipping=TextClipping.Overflow,padding=new RectOffset(),margin=new RectOffset(),richText=false};
+            float k=UiKit.Scale;
+            var matrix=GUI.matrix;
+            var oldClip=battleLabel.clipping;
+            battleLabel.clipping=TextClipping.Overflow;battleLabel.alignment=TextAnchor.MiddleCenter;battleLabel.wordWrap=false;
+            battleLabel.fontSize=Mathf.Max(1,Mathf.RoundToInt(size*k));
+            float[] w=new float[value.Length];float total=0f,lineH=0f;
+            for(int i=0;i<value.Length;i++)
+            {
+                caption.text=value[i].ToString();Vector2 sz=battleLabel.CalcSize(caption);
+                w[i]=sz.x;total+=sz.x;lineH=Mathf.Max(lineH,sz.y);
+            }
+            float cx=center.x*k, cy=center.y*k, a=bend/k;          // в экранных пикселях: y = cy - a·u²
+            float shadow=Mathf.Max(1f,.7f*k), o=Mathf.Max(1f,.9f*k);
+            Color edge=new Color(.12f,.03f,.02f,.9f*color.a), drop=new Color(0,0,0,.82f*color.a);
+            float x=-total*.5f;
+            for(int i=0;i<value.Length;i++)
+            {
+                float u=x+w[i]*.5f;x+=w[i];
+                if(char.IsWhiteSpace(value[i])) continue;
+                var pivot=new Vector2(cx+u,cy-a*u*u);
+                float angle=Mathf.Atan(-2f*a*u)*Mathf.Rad2Deg;
+                GUI.matrix=matrix*Matrix4x4.Scale(new Vector3(1f/k,1f/k,1f));
+                GUIUtility.RotateAroundPivot(angle,pivot);
+                caption.text=value[i].ToString();
+                var r=new Rect(pivot.x-w[i]*.5f-o,pivot.y-lineH*.5f,w[i]+2f*o,lineH);
+                battleLabel.normal.textColor=drop;GUI.Label(new Rect(r.x+shadow,r.y+shadow,r.width,r.height),caption,battleLabel);
+                battleLabel.normal.textColor=edge;
+                for(int dx=-1;dx<=1;dx++) for(int dy=-1;dy<=1;dy++)
+                    if(dx!=0 || dy!=0) GUI.Label(new Rect(r.x+dx*o,r.y+dy*o,r.width,r.height),caption,battleLabel);
+                battleLabel.normal.textColor=color;GUI.Label(r,caption,battleLabel);
+            }
+            GUI.matrix=matrix;battleLabel.clipping=oldClip;
+        }
         static Rect SafeHud()
         {
             var safe=Screen.safeArea;
@@ -2592,12 +2632,15 @@ namespace BladePath
             Rect r = new Rect((W - 1448f * k) * 0.5f, (540f - 1086f * k) * 0.5f, 1448f * k, 1086f * k);
             System.Func<float, float, float, float, Rect> Px = (x, y, w, h) => new Rect(r.x + x * k, r.y + y * k, w * k, h * k);
             GUI.DrawTexture(r, win);
-            // подписи — по центрам областей картины. Знамя провисает: красное поле по колонкам (замер 29.11) — у x 520 строки 70…137,
-            // у x 560 — 77…159, по оси окна (x 724) — 106…169 (сверху гнездо цветка). Заголовок держим в прямоугольнике, который
-            // целиком лежит в красном при любой колонке: x 545…903, строки 102…152 — края букв не заходят на золотую кромку.
-            // Плашки колонок — 178…611 и зеркально 837…1270, строки 206…267.
+            // Знамя провисает дугой (замер золотой кромки 29.11): нижняя кромка ≈ 172 − 30·((x − 724)/344)² строк картины,
+            // полоса знамени ≈ 97 строк, над серединой — гнездо цветка до строки ~96. Заголовок идёт дугой по средней линии
+            // знамени: середина на строке 128, изгиб тот же, что у кромки (30/344² на точку картины); высота заглавных ≈ 40 строк.
             // Заголовок светлый с тёмной обводкой: красный «Bad» на красном знамени сливался в розовое пятно.
-            Label(Px(545, 102, 358, 50), won ? "ПОБЕДА" : "ПОРАЖЕНИЕ", TBanner, won ? Gold : BannerDefeat, TextAnchor.MiddleCenter, false, true);
+            {
+                Vector2 c = Px(724, 128, 0, 0).position;
+                float bend = 30f / (344f * 344f) / k;     // изгиб в виртуальных точках
+                ArcLabel(c, bend, won ? "ПОБЕДА" : "ПОРАЖЕНИЕ", 53f * k, won ? Gold : BannerDefeat);
+            }
             Label(Px(198, 208, 393, 58), "НАШИ ПОТЕРИ", TBody, Ink);
             Label(Px(857, 208, 393, 58), "ПОТЕРИ ВРАГА", TBody, Ink);
             float[] cx = { 226f, 391f, 557f }, cy = { 368f, 528f, 688f };
