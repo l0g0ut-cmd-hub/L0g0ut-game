@@ -475,6 +475,7 @@ namespace BladePath
             DayCycle.DrawFilter(new Rect(mapX, 0f, viewW, MapH));
             MapLife.DrawLights(Campaign.Region, MapRect, u0, uw, DayCycle.LightK);
             lightPass = true; DrawBuildings(); lightPass = false;
+            Realm.DrawObjectLights(uv => new Vector2(mapX + (uv.x - u0) * MapFullW, Y(uv.y)), mapX, viewW);   // огонь рудников, свет жилищ — после фильтра времени суток
             nodeLabels.Clear();
             DrawNodes(worldInput);
             DrawHuntMarker();
@@ -819,34 +820,59 @@ namespace BladePath
             }
             return new Vector2Int(-1, -1);
         }
+        /// <summary>
+        /// Постройка места на большой карте Леса теней (атласы MapBuildFx): по типу места и местности площадки (MapPads.Tag):
+        /// открытая земля — домик на своём участке; вода — хижина на сваях; уступ скалы — святилище на уступе или лавка на стенке;
+        /// у скал — кузница в скале, горный храм или лавка на стенке; лесная поляна — хижина; у моста — сторожка.
+        /// </summary>
+        static bool BuildingCell(MapNode n, int tag, out bool terrain, out int cell)
+        {
+            terrain = false; cell = -1;
+            NodeType t = n.Type;
+            bool fight = t == NodeType.Duel || t == NodeType.Ambush || t == NodeType.Elite;
+            if (tag == MapPads.Open)
+            {
+                if (n.IsTavern) { cell = 0; return true; }
+                switch (t)
+                {
+                    case NodeType.Smith: cell = 1; break; case NodeType.Merchant: cell = 2; break; case NodeType.Herbalist: cell = 3; break;
+                    case NodeType.Shrine: cell = 4; break; case NodeType.Dojo: cell = 5; break; case NodeType.Onsen: cell = 6; break;
+                    case NodeType.Gamble: cell = 7; break; case NodeType.HunterCamp: cell = 8; break; case NodeType.ClanShrine: cell = 9; break;
+                    case NodeType.Treasure: cell = 10; break; case NodeType.Rest: cell = 14; break; case NodeType.Event: cell = 18; break;
+                    case NodeType.Duel: case NodeType.Ambush: cell = n.done ? 13 : 11; break;
+                    case NodeType.Elite: cell = n.done ? 13 : 12; break;
+                }
+                return cell >= 0;
+            }
+            if (fight && n.done) return false;   // у воды, скал и в лесу после боя стоянки не остаётся
+            terrain = true;
+            bool holy = t == NodeType.Shrine || t == NodeType.ClanShrine || t == NodeType.Dojo || t == NodeType.Event;
+            switch (tag)
+            {
+                case MapPads.Water: cell = 0; break;
+                case MapPads.Ledge: cell = holy ? 1 : t == NodeType.Smith ? 9 : 2; break;
+                case MapPads.Rocks: cell = t == NodeType.Smith ? 9 : holy ? 8 : t == NodeType.Treasure ? 5 : 2; break;
+                case MapPads.Forest: cell = 7; break;
+                case MapPads.Bridge: cell = 3; break;
+            }
+            return cell >= 0;
+        }
         void DrawDarkBuildings()
         {
-            Texture2D glow = UiKit.Tex("FX/glow_pool");
             List<MapNode> ns = Campaign.Nodes;
-            Color oc = GUI.color;
             for (int i = 0; i < ns.Count; i++)
             {
                 MapNode n = ns[i];
                 if (!Known(n)) continue;
-                Vector2Int k = DarkOf(n);
-                if (k.x < 0 || (n.Type == NodeType.Ambush && n.done)) continue;
-                Texture2D at = UiKit.Tex("UI/MapObjects/objects_dark_" + k.x);
-                if (at == null) continue;
                 Vector2 p;
                 if (!PadAt(n, out p)) continue;
-                if (p.x < mapX - 80f || p.x > mapX + viewW + 80f) continue;
-                float w = MapPads.Size * 1.05f, h = w * 0.8f;
-                Rect r = new Rect(p.x - w * 0.5f, p.y - h * 0.9f, w, h);
-                bool dim = n.done && (n.Type == NodeType.Duel || n.Type == NodeType.Elite || n.Type == NodeType.Event || n.Type == NodeType.Treasure);
-                if (lightPass)
-                {   // ночью — тёплый отсвет окон и огней постройки
-                    if (glow != null && !dim) { GUI.color = new Color(1f, 0.62f, 0.3f, 0.22f * DayCycle.LightK); GUI.DrawTexture(new Rect(r.center.x - w * 0.45f, r.center.y - h * 0.2f, w * 0.9f, h * 0.7f), glow); }
-                    continue;
-                }
-                GUI.color = dim ? new Color(0.62f, 0.6f, 0.58f, 0.9f) : Color.white;
-                GUI.DrawTextureWithTexCoords(r, at, new Rect((k.y % 5) * 0.2f, 1f - (k.y / 5 + 1) * 0.25f, 0.2f, 0.25f));
+                if (p.x < mapX - 120f || p.x > mapX + viewW + 120f) continue;
+                bool terrain; int cell;
+                if (!BuildingCell(n, MapPads.Tag(Campaign.Region, n.x, n.y), out terrain, out cell)) continue;
+                float size = terrain ? MapBuildFx.TerrainSize : MapBuildFx.HouseSize;
+                bool dim = n.done && (n.Type == NodeType.Duel || n.Type == NodeType.Elite || n.Type == NodeType.Event || n.Type == NodeType.Treasure || n.Type == NodeType.Ambush);
+                MapBuildFx.Draw(terrain, cell, MapBuildFx.CellRect(p, size), dim, i * 11 + 3, lightPass);
             }
-            GUI.color = oc;
         }
 
         void DrawBuildings()
@@ -952,7 +978,7 @@ namespace BladePath
         /// Тёплый свет: мягкий ореол и яркая сердцевина. Окна и фонари — ровный свет с лёгким колебанием (фитиль, сквозняк),
         /// огонь — сильнее и чаще мерцает. У каждого огонька своя фаза.
         /// </summary>
-        static void WarmLight(Texture2D glow, Vector2 c, float g, float seed, bool fire, bool dim)
+        internal static void WarmLight(Texture2D glow, Vector2 c, float g, float seed, bool fire, bool dim)
         {
             float t = Time.unscaledTime, fl;
             if (fire) fl = 0.65f + 0.35f * Mathf.PerlinNoise(t * 3.2f + seed, seed * 0.7f);
@@ -970,7 +996,7 @@ namespace BladePath
         }
 
         /// <summary>Пламя костра на домике карты: основание — в точке огня (доли ячейки), по высоте ~ пятой части домика.</summary>
-        static void MapFire(Rect cell, float size, Vector3 at, bool dim, int i)
+        internal static void MapFire(Rect cell, float size, Vector3 at, bool dim, int i)
         {
             Texture2D fire = UiKit.Tex(FireSheet);
             if (fire == null) return;
@@ -983,7 +1009,10 @@ namespace BladePath
         /// Дым (тёмный, выше и медленнее) или пар (белый, быстрее тает) от точки домика: клубы (UI/fx_puff — клуб тумана CGHEVEN, 4 вида)
         /// поднимаются, растут, сносятся ветром вправо и тают. k — масштаб струи.
         /// </summary>
-        static void MapSmoke(Rect cell, float size, Vector2 at, bool steam, bool dim, int i, float k)
+        internal static void MapSmoke(Rect cell, float size, Vector2 at, bool steam, bool dim, int i, float k) { MapSmoke(cell, size, at, steam, dim, i, k, 0.16f, null); }
+        /// <summary>То же, с ветром и цветом: wind — насколько струя уходит вбок к концу подъёма (доля размера; 0 — отвесно,
+        /// плюс — вправо, минус — влево; по направлению нарисованного дыма), tint — свой цвет клубов (серный жёлтый).</summary>
+        internal static void MapSmoke(Rect cell, float size, Vector2 at, bool steam, bool dim, int i, float k, float wind, Color? tint)
         {
             Texture2D puff = UiKit.Tex(PuffSheet);
             if (puff == null) return;
@@ -997,10 +1026,11 @@ namespace BladePath
                 float u = run - Mathf.Floor(run);
                 int seed = Mathf.FloorToInt(run) * 7 + p * 13 + i * 31;
                 float rise = u * size * (steam ? 0.42f : 0.62f) * k;
-                float drift = (Mathf.Sin(u * 3f + seed) * 0.05f + u * u * 0.16f) * size * k;   // покачивается и уходит по ветру
+                float drift = (Mathf.Sin(u * 3f + seed) * 0.05f + u * u * wind) * size * k;   // покачивается и уходит по ветру
                 float sz = size * k * Mathf.Lerp(0.12f, steam ? 0.42f : 0.5f, Mathf.Sqrt(u));
                 float al = Mathf.Clamp01(u / 0.12f) * (1f - u) * (1f - u * 0.6f) * (steam ? 0.8f : 0.9f) * (dim ? 0.5f : 1f);
-                GUI.color = steam ? new Color(0.96f, 0.97f, 1f, al) : new Color(0.56f, 0.55f, 0.57f, al);
+                Color pc = tint ?? (steam ? new Color(0.96f, 0.97f, 1f) : new Color(0.56f, 0.55f, 0.57f));
+                GUI.color = new Color(pc.r, pc.g, pc.b, al);
                 int c = seed & 3;
                 GUI.DrawTextureWithTexCoords(new Rect(src.x + drift - sz * 0.5f, src.y - rise - sz * 0.5f, sz, sz), puff,
                     new Rect((c % 2) * 0.5f, c < 2 ? 0.5f : 0f, 0.5f, 0.5f));

@@ -117,6 +117,39 @@ namespace BladePath
         static bool Gone(int i) { Obj o = Objs[i]; return (o.kind == 1 || o.kind == 2 || o.kind == 3 || o.kind == 6) && D.done.Contains(i); }
 
         /// <summary>Объекты карты: рисуются после построек; касание — окно объекта (герой должен стоять у места рядом).</summary>
+        /// <summary>Объект «Героев», который рисуется постройкой атласа карты: рудники, обелиски и часть жилищ.</summary>
+        static bool BuildOf(Obj o, out bool terrain, out int cell)
+        {
+            terrain = false; cell = -1;
+            if (!(Campaign.Region == 0 && MapGeom.TexHt[0] > 1024)) return false;   // атласы — под большую карту Леса теней
+            if (o.kind == 0) { terrain = true; cell = new[] { 4, 6, 9, 10, 11, 5 }[Mathf.Clamp(o.cell, 0, 5)]; return true; }   // золото, лесопилка, железо, рис, сера, кристаллы
+            if (o.kind == 5) { cell = 16; return true; }   // обелиск
+            if (o.kind == 4)
+            {
+                switch (o.cell)
+                {
+                    case 2: cell = 0; return true;                    // придорожный постоялый двор
+                    case 3: terrain = true; cell = 8; return true;    // врата горного храма
+                    case 4: terrain = true; cell = 7; return true;    // дом синоби — хижина в лесу
+                    case 5: terrain = true; cell = 1; return true;    // пагода онмёдзи — святилище на уступе
+                }
+            }
+            return false;
+        }
+        /// <summary>Второй проход (после фильтра времени суток): огонь и свет построек «Героев».</summary>
+        public static void DrawObjectLights(Func<Vector2, Vector2> toScreen, float viewX, float viewW)
+        {
+            if (!Active || Event.current.type != EventType.Repaint) return;
+            for (int i = 0; i < Objs.Length; i++)
+            {
+                if (Gone(i)) continue;
+                bool tb; int tc;
+                if (!BuildOf(Objs[i], out tb, out tc)) continue;
+                Vector2 p = toScreen(Objs[i].at);
+                if (p.x < viewX - 120f || p.x > viewX + viewW + 120f) continue;
+                MapBuildFx.Draw(tb, tc, MapBuildFx.CellRect(p, tb ? MapBuildFx.TerrainSize : MapBuildFx.HouseSize), false, i * 13 + 5, true);
+            }
+        }
         public static void DrawObjects(Func<Vector2, Vector2> toScreen, float viewX, float viewW, bool input)
         {
             if (!Active) return;
@@ -138,7 +171,23 @@ namespace BladePath
                     case 6: t = UiKit.Tex("UI/artifacts"); uv = Cell(o.cell, 4, 4); w = 40f; h = 40f; break;
                 }
                 Rect r = new Rect(p.x - w * 0.5f, p.y - h * 0.9f, w, h);
-                if (Event.current.type == EventType.Repaint && t != null)
+                bool tb; int tc;
+                if (BuildOf(o, out tb, out tc))
+                {   // рудники, обелиски и жилища — постройками атласов карты на своём участке земли (MapBuildFx), с дымом и огнём
+                    float size = tb ? MapBuildFx.TerrainSize : MapBuildFx.HouseSize;
+                    Rect cr = MapBuildFx.CellRect(p, size);
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        MapBuildFx.Draw(tb, tc, cr, o.kind == 5 && (D.obelisks & (1 << o.cell)) != 0, i * 13 + 5, false);
+                        if ((o.kind == 0 || o.kind == 4) && flags != null)
+                        {
+                            int f = D.owned.Contains(i) ? 0 : D.enemyOwned.Contains(i) ? 4 : 7;
+                            GUI.DrawTextureWithTexCoords(new Rect(cr.x + size * 0.12f, cr.y + size * 0.3f, size * 0.16f, size * 0.3f), flags, Cell(f, 4, 2));
+                        }
+                    }
+                    r = new Rect(p.x - size * 0.35f, p.y - size * 0.6f, size * 0.7f, size * 0.62f);   // касание — по самой постройке
+                }
+                else if (Event.current.type == EventType.Repaint && t != null)
                 {
                     Color oc = GUI.color; GUI.color = o.kind == 5 && (D.obelisks & (1 << o.cell)) != 0 ? new Color(0.75f, 0.75f, 0.8f) : Color.white;
                     GUI.DrawTextureWithTexCoords(r, t, uv); GUI.color = oc;

@@ -26,7 +26,6 @@ LABELS = [
     ('spell_book.png', 'книга: заголовок слева', 290, 137, 296, 57),
     ('spell_book.png', 'книга: заголовок справа', 950, 137, 288, 57),
     ('Kit/btn_secondary.png', 'плашка btn_secondary (ВЫЙТИ, ЗАКРЫТЬ книги)', .12, .22, .76, .59),
-    ('Kit/btn_secondary.png', 'плашка РАУНД', .10, .20, .80, .63),
     ('Kit/count_badge.png', 'плашка count_badge (итог)', .18, .26, .64, .48),
     ('Kit/count_badge.png', 'плашка count_badge (книга)', .20, .23, .60, .52),
     ('Kit/hud_slot_label.png', 'подпись кнопки HUD', .07, .10, .86, .72),

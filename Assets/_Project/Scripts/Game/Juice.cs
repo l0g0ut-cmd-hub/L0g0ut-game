@@ -191,6 +191,7 @@ namespace BladePath
         }
 
         readonly List<Material> eyeMats = new List<Material>();
+        readonly List<GameObject> eyeObjs = new List<GameObject>();   // светящиеся глаза врага (у алого самурая скрыты)
 
         /// <summary>Горящие глаза нежити: два аддитивных огонька на кости головы (пропадают вместе с головой).</summary>
         void MakeEyes(FighterController f)
@@ -206,7 +207,7 @@ namespace BladePath
             Mesh q = QuadMesh();
             for (int s = -1; s <= 1; s += 2)
             {
-                GameObject g = new GameObject("Eye");
+                GameObject g = new GameObject("Eye"); eyeObjs.Add(g);
                 g.transform.SetParent(rig.head, true);
                 g.transform.position = rig.head.position + f.transform.forward * 0.1f + f.transform.right * (0.034f * s) + Vector3.up * rig.eyeHeight;
                 g.transform.localScale = Vector3.one * 0.05f / Mathf.Max(0.01f, rig.head.lossyScale.x);
@@ -216,12 +217,16 @@ namespace BladePath
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 GlowSprite gs = g.AddComponent<GlowSprite>(); gs.flicker = 0.25f;
                 gs.noHaze = true;   // в дождь/туман не раздувать: два глаза сливались в одно белое пятно
+                g.SetActive(Ladder.Foe != Ladder.RedFoe);
             }
         }
 
         public void SetAuraColor(FighterController f, Color c)
         {
             for (int i = 0; i < eyeMats.Count; i++) eyeMats[i].SetColor("_TintColor", new Color(c.r, c.g, c.b, 0.7f));
+            // у алого самурая глаза не светятся (владелец 29.11): SetAuraColor зовётся при каждой смене противника (ApplyStage)
+            bool eyes = Ladder.Foe != Ladder.RedFoe;
+            for (int i = eyeObjs.Count - 1; i >= 0; i--) { if (eyeObjs[i] == null) eyeObjs.RemoveAt(i); else eyeObjs[i].SetActive(eyes); }
             for (int i = 0; i < tracked.Count; i++)
                 if (tracked[i].f == f && tracked[i].aura != null) { var m = tracked[i].aura.main; c.a = 0.7f; m.startColor = c; }
         }

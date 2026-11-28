@@ -2339,17 +2339,9 @@ namespace BladePath
             Texture2D q = UiKit.Tex("UI/Battle/queue_bar");
             Rect qr = QueueRect();
             float qw = qr.width, qh = qr.height;
-            // если боец зашёл под полосу (головы фигур верхних рядов выше их клеток) — полоса полупрозрачная и не закрывает его
-            float qa = 1f;
-            foreach (Stack st in stacks)
-            {
-                if (!st.Alive) continue;
-                Vector2 sp = UnitPosition(st);
-                float fh = R * 2.6f * Mathf.Max(1f, st.t.liveH) / 1.7f;
-                if (new Rect(sp.x - R * 1.1f, sp.y - fh, R * 2.2f, fh).Overlaps(qr)) { qa = 0.38f; break; }
-            }
-            queueAlpha = Mathf.MoveTowards(queueAlpha, qa, Time.unscaledDeltaTime * 3f);
-            Color qc = GUI.color; GUI.color = new Color(1f, 1f, 1f, queueAlpha);
+            // полоса очереди всегда непрозрачная (владелец 29.11: полупрозрачная, когда голова бойца заходила под неё, — плохо:
+            // портреты пропадали); поле боя и так раскладывается ниже полосы (LayoutBoard)
+            Color qc = GUI.color; GUI.color = Color.white;
             if (q != null) GUI.DrawTexture(qr, q); else UiKit.Rect(qr, new Color(0.1f, 0.05f, 0.03f, 0.9f));
             // очередь: этот раунд, затем следующий (по скорости)
             List<Stack> l = new List<Stack>(queue);
@@ -2365,7 +2357,7 @@ namespace BladePath
             {
                 Vector2 c = new Vector2(qr.x + qw * QueueSlotX[i] / 1214f, qr.y + qh * QueueSlotY[i] / 269f);
                 Rect pr = new Rect(c.x - d * 0.5f, c.y - d * 0.5f, d, d);
-                Color oc = GUI.color; if (i >= sep) GUI.color = new Color(1f, 1f, 1f, 0.55f * queueAlpha);
+                Color oc = GUI.color; if (i >= sep) GUI.color = new Color(0.62f, 0.62f, 0.62f, 1f);   // следующий раунд — темнее, но не прозрачный
                 DrawPortrait(pr, l[i].t);
                 GUI.color = oc;
                 // кольцо стороны (атлас Kit: синяя/красная эмаль) ложится на запечённое золотое гнездо; ход — сияющее золотое
@@ -2386,14 +2378,9 @@ namespace BladePath
                 }
             }
             GUI.color = qc;
-            // «РАУНД N» — на плашке (атлас Kit, второстепенная кнопка 491×145), по высоте — по центру полосы очереди
-            Rect rr = new Rect(qr.xMax + 6f, qr.center.y - 19f, 128f, 38f);
-            Texture2D rp = UiKit.Tex("UI/Battle/Kit/btn_secondary");
-            if (rp != null) GUI.DrawTexture(rr, rp); else UiKit.Rect(rr, new Color(0.1f, 0.04f, 0.03f, 0.9f));
-            Label(new Rect(rr.x + rr.width * 0.1f, rr.y + rr.height * 0.2f, rr.width * 0.8f, rr.height * 0.63f), "РАУНД " + round, TStrong, Gold);
+            // плашка «РАУНД N» убрана по просьбе владельца (29.11); раунды как механика остались (умение за раунд, «Ждать», эффекты)
         }
 
-        static float queueAlpha = 1f;
         static readonly float[] QueueSlotX = { 99f, 217f, 332f, 446f, 558f, 669f, 780f, 891f, 1004f, 1117f };
         static readonly float[] QueueSlotY = { 144f, 144f, 144f, 144f, 144f, 144f, 143f, 142f, 142f, 144f };
         static readonly int[] QuickSpells = { 0, 1, 4, 6 };

@@ -176,11 +176,9 @@ d = qh * (2 * 46 / 269); side = qh * 125 / 269
 for i in range(10):
     c = (qr[0] + qw * SX[i] / 1214, qr[1] + qh * SY[i] / 269)
     cellu = i % 12
-    draw_tex((c[0] - d / 2, c[1] - d / 2, d, d), port, ((cellu % 4) * .25, 1 - (cellu // 4 + 1) / 3, .25, 1 / 3), alpha=1 if i < 6 else .55)
+    draw_tex((c[0] - d / 2, c[1] - d / 2, d, d), port, ((cellu % 4) * .25, 1 - (cellu // 4 + 1) / 3, .25, 1 / 3), alpha=1)   # следующий раунд в игре — темнее, но не прозрачный
     draw_tex((c[0] - side / 2, c[1] - side / 2, side, side), tex("UI/Battle/Kit/ring_foe" if i % 2 else "UI/Battle/Kit/ring_ours"))
-rr = (qr[0] + qw + 6, qr[1] + qh / 2 - 19, 128, 38)
-draw_tex(rr, tex("UI/Battle/Kit/btn_secondary"))
-label((rr[0] + rr[2] * .1, rr[1] + rr[3] * .18, rr[2] * .8, rr[3] * .64), "РАУНД 1", TSTRONG, GOLD)
+# плашка «РАУНД N» убрана (владелец 29.11)
 
 os.makedirs(os.path.dirname(out), exist_ok=True)
 img.convert("RGB").save(out)

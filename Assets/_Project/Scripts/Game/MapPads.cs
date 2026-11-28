@@ -9,6 +9,9 @@ namespace BladePath
     /// </summary>
     public static class MapPads
     {
+        /// <summary>Местность площадки — какую постройку там ставить (MapScreen.BuildingCell): открытая земля — домик на своём участке,
+        /// у воды — на сваях, уступ скалы, у скал, лесная поляна, у моста — вписанные постройки атласа terrain_builds.</summary>
+        public const int Open = 0, Water = 1, Ledge = 2, Rocks = 3, Forest = 4, Bridge = 5;
         public const float Size = 74f;   // домик в точках карты (площадки проверены и при этом размере)
         static readonly Vector4[][] Pads =
         {
@@ -18,6 +21,7 @@ namespace BladePath
         };
         // большая карта Леса теней (4096×1608): площадки у каждого места — в стороне от дорог и воды (подобраны по маскам картины)
         static readonly Vector4[] BigForest = { new Vector4(0.1086f, 0.8881f, 0.1361f, 0.9072f), new Vector4(0.2451f, 0.8756f, 0.2784f, 0.8525f), new Vector4(0.1985f, 0.7251f, 0.1934f, 0.67f), new Vector4(0.2812f, 0.9204f, 0.3044f, 0.9204f), new Vector4(0.2729f, 0.7755f, 0.3022f, 0.7755f), new Vector4(0.2759f, 0.6555f, 0.2535f, 0.6195f), new Vector4(0.2219f, 0.5087f, 0.2042f, 0.4501f), new Vector4(0.3394f, 0.5933f, 0.3455f, 0.6599f), new Vector4(0.4146f, 0.6561f, 0.4106f, 0.6125f), new Vector4(0.4834f, 0.7363f, 0.5109f, 0.7172f), new Vector4(0.4419f, 0.7892f, 0.469f, 0.8327f), new Vector4(0.5908f, 0.7556f, 0.5762f, 0.8041f), new Vector4(0.5449f, 0.8837f, 0.5626f, 0.9423f), new Vector4(0.7021f, 0.7488f, 0.697f, 0.6937f), new Vector4(0.793f, 0.7351f, 0.7712f, 0.7199f), new Vector4(0.8716f, 0.8383f, 0.86f, 0.7999f), new Vector4(0.8403f, 0.5796f, 0.8049f, 0.5796f), new Vector4(0.918f, 0.4757f, 0.9326f, 0.4272f), new Vector4(0.9514f, 0.3396f, 0.9732f, 0.3244f), new Vector4(0.0659f, 0.2394f, 0.0598f, 0.1728f), new Vector4(0.2698f, 0.3769f, 0.2637f, 0.3103f), new Vector4(0.1045f, 0.1381f, 0.1161f, 0.0997f), new Vector4(0.2222f, 0.143f, 0.2454f, 0.143f), new Vector4(0.968f, 0.7718f, 0.9448f, 0.7718f), new Vector4(0.9119f, 0.115f, 0.8848f, 0.1585f), new Vector4(0.7341f, 0.2718f, 0.7573f, 0.2718f), new Vector4(0.6074f, 0.3781f, 0.5896f, 0.3496f), new Vector4(0.4248f, 0.2239f, 0.3977f, 0.2674f) };
+        static readonly int[] BigTag = new int[0];   // местность площадок BigForest (по порядку); пусто — всё открытая земля
         /// <summary>Основание домика у места (доли карты) или false, если там домик не ставят.</summary>
         public static bool Get(int region, float x, float y, out Vector2 at)
         {
@@ -27,5 +31,13 @@ namespace BladePath
             at = Vector2.zero; return false;
         }
         public static bool Has(int region, float x, float y) { Vector2 a; return Get(region, x, y, out a); }
+        /// <summary>Местность площадки у места (Open, если площадка не помечена).</summary>
+        public static int Tag(int region, float x, float y)
+        {
+            if (!(region == 0 && MapGeom.TexHt[0] > 1024)) return Open;
+            for (int i = 0; i < BigForest.Length && i < BigTag.Length; i++)
+                if (Mathf.Abs(BigForest[i].x - x) < 0.003f && Mathf.Abs(BigForest[i].y - y) < 0.004f) return BigTag[i];
+            return Open;
+        }
     }
 }
