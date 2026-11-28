@@ -2196,6 +2196,28 @@ namespace BladePath
             }
             return size/k;
         }
+        static readonly Dictionary<int,float> capShift=new Dictionary<int,float>();
+        /// <summary>Сдвиг вниз (экранные пикс.), чтобы середина заглавных букв встала в середину строки IMGUI при этом размере шрифта.
+        /// Строка: верх → базовая линия = ascent, высота = lineHeight (метрики Font при его размере, масштабируются к fontSize);
+        /// высота заглавной — по букве «Н».</summary>
+        static float CapShift(int fontSize)
+        {
+            if(capShift.TryGetValue(fontSize,out float v)) return v;
+            v=0f;
+            Font f=battleLabel!=null?battleLabel.font:null;
+            if(f!=null)
+            {
+                f.RequestCharactersInTexture("Н",fontSize,FontStyle.Bold);
+                if(f.GetCharacterInfo('Н',out CharacterInfo ci,fontSize,FontStyle.Bold) && f.fontSize>0)
+                {
+                    float sc=fontSize/(float)f.fontSize;
+                    float asc=f.ascent*sc, line=f.lineHeight*sc, cap=ci.maxY;
+                    if(asc>0f && line>0f && cap>0f) v=Mathf.Clamp(line*.5f-(asc-cap*.5f),-fontSize*.3f,fontSize*.3f);
+                }
+            }
+            capShift[fontSize]=v;
+            return v;
+        }
         static void Label(Rect box,string value,float size,Color color,TextAnchor alignment=TextAnchor.MiddleCenter,bool wrap=false,bool outline=false)
         {
             if(Event.current.type!=EventType.Repaint || string.IsNullOrEmpty(value) || box.width<=2 || box.height<=2) return;
@@ -2212,6 +2234,9 @@ namespace BladePath
             battleLabel.fontSize=Mathf.Max(1,Mathf.RoundToInt(size*k));
             while(battleLabel.fontSize>1 && ((!wrap && battleLabel.CalcSize(caption).x>r.width) ||
                 battleLabel.CalcHeight(caption,r.width)>r.height)) battleLabel.fontSize--;
+            // по вертикали центрируем заглавные, а не строку шрифта: у OldStandard над заглавными запас (ascent 762 при высоте
+            // заглавной 712 из 1000, плюс межстрочный lineGap), и IMGUI с MiddleCenter ставил надписи выше середины плашек
+            if(!wrap || battleLabel.CalcHeight(caption,r.width)<battleLabel.lineHeight*1.5f) r.y+=CapShift(battleLabel.fontSize);   // одна строка
             var under=r;under.position+=Vector2.one*shadow;
             battleLabel.normal.textColor=new Color(0,0,0,.82f*color.a);GUI.Label(under,caption,battleLabel);
             if(outline)
@@ -2254,7 +2279,7 @@ namespace BladePath
             {
                 float u=x+w[i]*.5f;x+=w[i];
                 if(char.IsWhiteSpace(value[i])) continue;
-                var pivot=new Vector2(cx+u,cy-a*u*u);
+                var pivot=new Vector2(cx+u,cy-a*u*u+CapShift(battleLabel.fontSize));
                 float angle=Mathf.Atan(-2f*a*u)*Mathf.Rad2Deg;
                 GUI.matrix=matrix*Matrix4x4.Scale(new Vector3(1f/k,1f/k,1f));
                 GUIUtility.RotateAroundPivot(angle,pivot);
@@ -2545,9 +2570,9 @@ namespace BladePath
             for (int si = 0; si < Spells.Length && page.Count < 12; si++) if (Realm.SchoolOf(si) == bookPage) page.Add(si);
             Spell fs = bookFocus >= 0 && bookFocus < Spells.Length ? Spells[bookFocus] : null;
             // заголовки — по тёмной середине плашек страниц (замер 29.11): левая плашка 251…626 (центр 438), правая 913…1275 (центр 1094),
-            // строки 130…190; раньше левая подпись была сдвинута на 12 точек вправо и обе заходили на концевые завитки
-            Label(new Rect(r.x + 290f * k, r.y + 132f * k, 296f * k, 58f * k), fs != null ? fs.name : "ШКОЛА · " + Realm.SchoolName(bookPage), TBody, Gold);
-            Label(new Rect(r.x + 950f * k, r.y + 132f * k, 288f * k, 58f * k), fs != null ? fs.hint + " · дух " + fs.cost : "Дух " + spirit + "/" + spiritMax + (castThisRound ? " · уже было" : ""), TBody, Ink,TextAnchor.MiddleCenter,true);
+            // строки 137…194 (между золотыми кромками); раньше левая подпись была сдвинута на 12 точек вправо и обе заходили на концевые завитки
+            Label(new Rect(r.x + 290f * k, r.y + 137f * k, 296f * k, 57f * k), fs != null ? fs.name : "ШКОЛА · " + Realm.SchoolName(bookPage), TBody, Gold);
+            Label(new Rect(r.x + 950f * k, r.y + 137f * k, 288f * k, 57f * k), fs != null ? fs.hint + " · дух " + fs.cost : "Дух " + spirit + "/" + spiritMax + (castThisRound ? " · уже было" : ""), TBody, Ink,TextAnchor.MiddleCenter,true);
             for (int q = 0; q < 12; q++)
             {
                 if (q >= page.Count) break;
