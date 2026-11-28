@@ -793,7 +793,9 @@ namespace BladePath
             // точка вылета — кончик оружия на экране; если проекция неправдоподобна (дальше, чем фигура дотянется),
             // — у самого стрелка на уровне груди, чуть впереди (жалоба владельца 28.11: вспышка и стрелы — посреди поля)
             float side=d.pos.x>=a.pos.x?1f:-1f;
-            Vector2 from=Plausible(ScreenPoint(a.weapon!=null ? a.weapon.tip : a.leftHand,Vector2.zero),a,new Vector2(side*R*0.8f,-R*1.7f),"from");
+            // лук держат в левой руке: стрела уходит от рукояти лука (кисть), а не от верхнего плеча лука (weapon.tip) — владелец 29.11
+            Transform muzzle=gun ? (a.weapon!=null ? a.weapon.tip : a.leftHand) : (a.leftHand!=null ? a.leftHand : a.weapon!=null ? a.weapon.tip : null);
+            Vector2 from=Plausible(ScreenPoint(muzzle,Vector2.zero),a,new Vector2(side*R*0.8f,-R*1.7f),"from");
             Vector2 to=Plausible(ScreenPoint(d.chest,Vector2.zero),d,new Vector2(0f,-R*1.5f),"to");
             Vector2 direction=to-from;
             float cells=direction.magnitude/Mathf.Max(R,1f);
@@ -2137,13 +2139,17 @@ namespace BladePath
             {
                 Shot s = shots[i]; float k = (now - s.t0) / s.dur;
                 if (k >= 1f) { shots.RemoveAt(i); continue; }
-                Vector2 p = Vector2.Lerp(s.a, s.b, k) + new Vector2(0f, -Mathf.Sin(k * Mathf.PI) * R * (s.magic ? 0.4f : 1.4f));
-                Vector2 q = Vector2.Lerp(s.a, s.b, Mathf.Max(0f, k - 0.08f)) + new Vector2(0f, -Mathf.Sin(Mathf.Max(0f, k - 0.08f) * Mathf.PI) * R * (s.magic ? 0.4f : 1.4f));
+                // дуга — по дальности (как у настоящей стрелы): вблизи почти прямо, издалека — чуть выше; раньше подъём был
+                // 1,4 клетки при любой дальности и стрела в упор взлетала горбом (владелец 29.11)
+                float arc = Mathf.Min((s.b - s.a).magnitude * (s.magic ? 0.05f : 0.12f), R * (s.magic ? 0.4f : 1.1f));
+                Vector2 p = Vector2.Lerp(s.a, s.b, k) + new Vector2(0f, -4f * k * (1f - k) * arc);
+                float kq = Mathf.Max(0f, k - 0.04f);
+                Vector2 q = Vector2.Lerp(s.a, s.b, kq) + new Vector2(0f, -4f * kq * (1f - kq) * arc);
                 // снаряд из листа владельца (петля, нарисован летящим вправо) — повёрнут по касательной полёта
                 Texture2D pt = Event.current.type == EventType.Repaint ? UiKit.Tex(s.magic ? "UI/Battle/fx_orb_fly" : "UI/Battle/fx_arrow_fly") : null;
                 if (pt != null && (p - q).sqrMagnitude > 0.01f)
                 {
-                    float ang = Mathf.Atan2(p.y - q.y, p.x - q.x) * Mathf.Rad2Deg, sz = R * (s.magic ? 2.2f : 2.6f), h = sz * 170f / 192f;
+                    float ang = Mathf.Atan2(p.y - q.y, p.x - q.x) * Mathf.Rad2Deg, sz = R * (s.magic ? 1.6f : 1.25f), h = sz * 170f / 192f;   // стрела ~ в клетку, а не в 2,6 клетки
                     Matrix4x4 om = GUI.matrix;
                     GUIUtility.RotateAroundPivot(ang, p);
                     DrawSheet(pt, new Rect(p.x - sz * 0.5f, p.y - h * 0.5f, sz, h), (now - s.t0) * 40f, 1f, true);
