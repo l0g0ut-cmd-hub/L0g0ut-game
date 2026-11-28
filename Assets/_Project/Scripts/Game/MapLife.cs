@@ -614,16 +614,26 @@ namespace BladePath
             }
             if (HiFx && k == "stream")
             {
-                // Один проход атласа слева направо: начало выше по течению, конец ниже.
-                float phase = Mathf.Repeat(t * (16f / 48f), 1f);
+                // Течение заметнее (просьба владельца 29.11): рябь атласа бледная (средняя непрозрачность ~17 %), а рамки из редактора
+                // узкие (30×8 точек карты) — её почти не было видно. Теперь: полоса ряби в 2 раза длиннее и в 3 раза шире рамки,
+                // две волны со сдвигом на полцикла (поток не прерывается) и каждая — трижды поверх (ярче без новой картинки).
+                const float Long = 2f, Wide = 3f; const int Waves = 2, Layers = 3;
+                Rect big = new Rect(r.center.x - r.width * Long * 0.5f, r.center.y - r.height * Wide * 0.5f, r.width * Long, r.height * Wide);
                 float radians = e.angle * Mathf.Deg2Rad;
                 Vector2 direction = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
-                float width = r.width * 0.72f;
-                Vector2 center = r.center + direction * ((phase - 0.5f) * (r.width - width));
-                Rect ripples = new Rect(center.x - width * 0.5f, center.y - r.height * 0.5f,
-                    width, r.height);
-                float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) * 9f);
-                if (AtlasAt("map_ripples", ripples, t, 16f, e.alpha * fade, e.angle, false)) return;
+                float width = big.width * 0.72f;
+                bool drawn = false;
+                for (int w = 0; w < Waves; w++)
+                {
+                    // Один проход атласа: начало выше по течению, конец ниже; вторая волна — на полцикла позже
+                    float tw = t + w * (48f / 16f) * 0.5f;
+                    float phase = Mathf.Repeat(tw * (16f / 48f), 1f);
+                    Vector2 center = big.center + direction * ((phase - 0.5f) * (big.width - width));
+                    Rect ripples = new Rect(center.x - width * 0.5f, center.y - big.height * 0.5f, width, big.height);
+                    float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) * 9f);
+                    for (int l = 0; l < Layers; l++) drawn |= AtlasAt("map_ripples", ripples, tw, 16f, e.alpha * fade, e.angle, false);
+                }
+                if (drawn) return;
             }
             if (HiFx && k.StartsWith("fall_"))
             {
