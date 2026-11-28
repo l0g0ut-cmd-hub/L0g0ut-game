@@ -3,16 +3,15 @@ using UnityEngine;
 namespace BladePath
 {
     /// <summary>
-    /// Время суток на карте похода: утро → день → вечер → ночь. Идёт шагами по дороге: каждые StepsPerPhase переходов —
-    /// следующая четверть суток (хранится в PlayerPrefs, переживает смену области и выход из игры).
-    /// Смена плавная (~6 с, с плавным разгоном и торможением): цветовой фильтр карты, затемнение по краям, сила света в окнах и фонарях.
-    /// Огонь костров и горна горит всегда. Значок — медальон UI/map_daytime (ряд 1 — медальоны, ряд 2 — простые значки).
+    /// Время суток на карте похода: утро → день → вечер → ночь. Идёт вместе с днём календаря: бросок кости пути — новый день
+    /// и утро, пока ходы есть — день, последний ход — вечер, ходы кончились — ночь (Campaign.DayPhase). Хранится в сохранении
+    /// похода (ходы броска), а не отдельно. Смена плавная (~6 с): цветовой фильтр карты, затемнение по краям, сила света
+    /// в окнах и фонарях. Огонь костров и горна горит всегда. Значок — медальон UI/map_daytime.
     /// Время суток в самом бою не меняется (там своё освещение).
     /// </summary>
     public static class DayCycle
     {
         public const int Morning = 0, Day = 1, Evening = 2, Night = 3;
-        public const int StepsPerPhase = 2;
         public const string Atlas = "UI/map_daytime";
         public static readonly string[] Names = { "УТРО", "ДЕНЬ", "ВЕЧЕР", "НОЧЬ" };
         static readonly string[] Coming =
@@ -23,7 +22,7 @@ namespace BladePath
             "Опустилась ночь. В окнах и фонарях зажигается свет.",
         };
 
-        static int step = -1;
+        static int seen = -1;            // время суток, о котором уже сказано (уведомление о смене)
         static float shown = -1f;        // показанная фаза, непрерывно 0…4 (плавный переход, ночь → утро через 4)
         static float lastTick = -1f;
 
@@ -52,7 +51,6 @@ namespace BladePath
             return fromMap;
         }
 
-        static void Load() { if (step < 0) step = Mathf.Max(0, PlayerPrefs.GetInt("day_step", 0)); }
         public static int Phase
         {
             get
@@ -60,35 +58,33 @@ namespace BladePath
                 int m = Mode;
                 if (m == Off) return Day;
                 if (m >= 0) return m;
-                Load(); return (step / StepsPerPhase) % 4;
+                return Campaign.DayPhase;
             }
         }
-        /// <summary>Сколько шагов до следующей четверти суток.</summary>
-        public static int StepsLeft { get { Load(); return StepsPerPhase - step % StepsPerPhase; } }
 
-        /// <summary>Герой прошёл шаг по дороге. Если наступила новая четверть суток — текст для уведомления, иначе null.</summary>
-        public static string Advance()
+        /// <summary>Раз за кадр на карте: если время суток сменилось — текст уведомления, иначе null (первый вызов — без уведомления).</summary>
+        public static string Changed()
         {
-            Load();
-            int was = Phase;
-            step++;
-            PlayerPrefs.SetInt("day_step", step); PlayerPrefs.Save();
-            return Mode == Auto && Phase != was ? Coming[Phase] : null;   // время задано вручную или выключено — без уведомлений
+            int p = Phase;
+            if (seen < 0 || Mode != Auto) { seen = p; return null; }
+            if (p == seen) return null;
+            seen = p;
+            return Coming[p];
         }
 
         public static string Hint()
         {
             if (Mode == Off) return "Смена времени суток выключена: всегда день.";
             if (Mode >= 0) return Names[Phase] + " — время суток задано в меню разработчика.";
-            int left = StepsLeft;
-            return Names[Phase] + ". До " + (Phase == Morning ? "дня" : Phase == Day ? "вечера" : Phase == Evening ? "ночи" : "утра") + " — "
-                   + left + (left == 1 ? " шаг" : " шага") + " пути.";
+            if (Phase == Night) return "НОЧЬ. Ходы дня кончились — новый день начнётся со следующим броском кости пути.";
+            int left = Campaign.StepsToNight;
+            if (left <= 0) return "УТРО. Брось кость пути — день начнётся с первого шага.";
+            return Names[Phase] + ". До ночи — " + left + (left == 1 ? " ход" : left < 5 ? " хода" : " ходов") + " пути (один бросок кости — один день).";
         }
 
         /// <summary>Плавное движение показанной фазы к настоящей (раз за кадр, из карты).</summary>
         public static void Tick()
         {
-            Load();
             float now = Time.unscaledTime;
             if (lastTick == now) return;
             float dt = lastTick < 0f ? 0f : Mathf.Min(0.1f, now - lastTick);

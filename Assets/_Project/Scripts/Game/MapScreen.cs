@@ -252,7 +252,6 @@ namespace BladePath
                     // всадника и не тратится — к ней можно вернуться; бой, событие и тайник по-прежнему останавливают
                     bool serviceOnTheWay = routeGoal >= 0 && routeGoal != i && !revisit && Campaign.IsService(Campaign.Nodes[i]);
                     Campaign.MoveTo(i, serviceOnTheWay); // persist only after the rider arrives
-                    if (Campaign.At == i) { string dayNote = DayCycle.Advance(); if (dayNote != null) SetToast(dayNote); }   // шаг пути — время суток идёт
                     if (Campaign.At != i)
                     {
                         // шаг не засчитан (правила похода не пустили) — поездка прекращается, а не продолжается
@@ -472,6 +471,7 @@ namespace BladePath
             MapClouds.Draw(Campaign.Region, MapRect, u0, uw);
             // время суток: фильтр на карту, поверх — свет окон, фонарей и огонь (не темнеют)
             DayCycle.Tick();
+            if (Event.current.type == EventType.Repaint) { string dayNote = DayCycle.Changed(); if (dayNote != null) SetToast(dayNote); }   // сутки идут с днём похода (бросок — утро, ходы кончились — ночь)
             DayCycle.DrawFilter(new Rect(mapX, 0f, viewW, MapH));
             MapLife.DrawLights(Campaign.Region, MapRect, u0, uw, DayCycle.LightK);
             lightPass = true; DrawBuildings(); lightPass = false;

@@ -58,6 +58,7 @@ namespace BladePath
             public int heldSteps;            // остаток хода, прерванного боем: возвращается после победы
             public int steps;                // ходов осталось после броска
             public int lastRoll;             // что выпало
+            public int rollTotal;            // сколько ходов дал последний бросок (с бонусами) — по нему идёт время суток дня
             public bool training;            // бой со странствующим ронином (запасной способ добыть кость)
             public bool knocked;             // проиграл — очнулся у травницы (плашка на карте)
             public List<MapNode> nodes = new List<MapNode>();
@@ -480,6 +481,28 @@ namespace BladePath
         public static bool CanGo(int i) { return i >= 0 && i < D.nodes.Count && CurrentSettled && Adjacent(D.at, i) && !InFight && !D.training && (D.steps > 0 || FreeHop(i)); }
         public static int Rolls { get { return D.rolls; } }
         public static int Steps { get { return D.steps; } }
+        /// <summary>
+        /// Время суток похода (2026-11-29): один бросок кости пути — один день календаря (Realm.NewDay, неделя — каждые 7),
+        /// и сутки на карте идут вместе с ним. Раньше время суток менялось каждые 2 шага само по себе (PlayerPrefs) — за один
+        /// день календаря наступала и ночь, и утро, бесплатные переходы по пройденным местам тоже двигали время, а пока шёл бой,
+        /// ход «заканчивался». Теперь: бросок — утро; пока ходы есть — день; последний ход — вечер; ходы кончились — ночь
+        /// (до следующего броска). Остаток хода, отложенный боем, считается как оставшиеся ходы. До первого броска — утро.
+        /// </summary>
+        public static int DayPhase
+        {
+            get
+            {
+                int left = Mathf.Max(0, D.steps) + Mathf.Max(0, D.heldSteps);
+                if (D.days == 0 && left == 0) return DayCycle.Morning;
+                if (left == 0) return DayCycle.Night;
+                int total = Mathf.Max(D.rollTotal, left);
+                if (total - left == 0) return DayCycle.Morning;
+                if (left == 1) return DayCycle.Evening;
+                return DayCycle.Day;
+            }
+        }
+        /// <summary>Ходов до ночи (оставшиеся ходы дня, с отложенными боем).</summary>
+        public static int StepsToNight { get { return Mathf.Max(0, D.steps) + Mathf.Max(0, D.heldSteps); } }
         public static int LastRoll { get { return D.lastRoll; } }
         public static bool Training { get { return D.training; } }
         /// <summary>Идёт бой с ронином в розыске (охота за головой).</summary>
@@ -495,6 +518,7 @@ namespace BladePath
         {
             if (D.rolls <= 0 || D.steps > 0 || !CurrentSettled || InFight || D.training) return 0;
             D.rolls--; D.lastRoll = UnityEngine.Random.Range(1, 4); D.steps = D.lastRoll + Realm.StepBonus;   // «Логистика», конюшня
+            D.rollTotal = D.steps;   // новый день: утро, к последнему ходу — вечер, ходы кончились — ночь (DayCycle)
             D.days++;
             Realm.NewDay();   // доход рудников и управы, календарь
             if (D.days % 7 == 0) { Estate.NewWeek(); Realm.NewWeek(); D.note = "Новая неделя: в поместье прибыли бойцы для найма."; }
@@ -1075,7 +1099,7 @@ namespace BladePath
             if (!n.IsFight && n.Type != NodeType.Event) n.done = true;
             Save();
         }
-        public static void DebugSteps(int n) { D.steps = n; D.lastRoll = n; Save(); }
+        public static void DebugSteps(int n) { D.steps = n; D.lastRoll = n; D.rollTotal = n; Save(); }
         public static void DebugNextRegion() { Generate((D.region + 1) % RegionNames.Length); }
         /// <summary>Редактор карт, «ПРОЙТИ КАРТУ»: новый поход по этой области с запасом костей пути.</summary>
         static int pendingCustom = -1;
