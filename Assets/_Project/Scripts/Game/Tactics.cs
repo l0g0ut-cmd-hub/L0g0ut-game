@@ -1801,6 +1801,8 @@ namespace BladePath
             OursTint = new Color(0.5f, 0.72f, 1f), FoeTint = new Color(1f, 0.45f, 0.4f), Spirit = new Color(0.66f, 0.84f, 1f);
         const float DisabledA = 0.4f;                         // прозрачность недоступного (было 0,38 / 0,4 / 0,5 / 0,55)
         const float TCaption = 9.5f, TBody = 11f, TStrong = 13f, THead = 16f, TTitle = 22f;   // шкала шрифтов (точки; ×2 = пикс. при 1080)
+        const float TBanner = 30f;                                            // заголовок на знамени окна итога
+        static readonly Color BannerDefeat = new Color(1f, 0.9f, 0.78f);      // светлый заголовок поражения (на красном знамени)
         struct Shot { public Vector2 a, b; public float t0, dur; public bool magic; }
         class Float { public Vector2 p; public string s; public float t0; public Color col = Color.white; public int icon = -1; }
         static readonly List<Shot> shots = new List<Shot>();
@@ -2195,7 +2197,7 @@ namespace BladePath
             }
             return size/k;
         }
-        static void Label(Rect box,string value,float size,Color color,TextAnchor alignment=TextAnchor.MiddleCenter,bool wrap=false)
+        static void Label(Rect box,string value,float size,Color color,TextAnchor alignment=TextAnchor.MiddleCenter,bool wrap=false,bool outline=false)
         {
             if(Event.current.type!=EventType.Repaint || string.IsNullOrEmpty(value) || box.width<=2 || box.height<=2) return;
             if(battleLabel==null)
@@ -2213,6 +2215,17 @@ namespace BladePath
                 battleLabel.CalcHeight(caption,r.width)>r.height)) battleLabel.fontSize--;
             var under=r;under.position+=Vector2.one*shadow;
             battleLabel.normal.textColor=new Color(0,0,0,.82f*color.a);GUI.Label(under,caption,battleLabel);
+            if(outline)
+            {
+                // тёмная обводка со всех сторон — для крупного заголовка на ярком знамени
+                float o=Mathf.Max(1f,.9f*k);
+                battleLabel.normal.textColor=new Color(.12f,.03f,.02f,.9f*color.a);
+                for(int dx=-1;dx<=1;dx++) for(int dy=-1;dy<=1;dy++)
+                {
+                    if(dx==0 && dy==0) continue;
+                    var e=r;e.position+=new Vector2(dx*o,dy*o);GUI.Label(e,caption,battleLabel);
+                }
+            }
             battleLabel.normal.textColor=color;GUI.Label(r,caption,battleLabel);GUI.matrix=matrix;
         }
         static Rect SafeHud()
@@ -2579,9 +2592,10 @@ namespace BladePath
             Rect r = new Rect((W - 1448f * k) * 0.5f, (540f - 1086f * k) * 0.5f, 1448f * k, 1086f * k);
             System.Func<float, float, float, float, Rect> Px = (x, y, w, h) => new Rect(r.x + x * k, r.y + y * k, w * k, h * k);
             GUI.DrawTexture(r, win);
-            // подписи — по центрам областей картины (замер 28.11): красная середина знамени — строки 81…158, по центру окна (x 724);
-            // плашки колонок — 178…611 и зеркально 837…1270, строки 206…267
-            Label(Px(299, 82, 850, 76), won ? "ПОБЕДА" : "ПОРАЖЕНИЕ", TTitle, won ? Gold : Bad);
+            // подписи — по центрам областей картины (замер 29.11): красное поле знамени по оси окна (x 724) — строки 96…170
+            // (знамя провисает к середине), между цветами — x 340…1108; плашки колонок — 178…611 и зеркально 837…1270, строки 206…267.
+            // Заголовок светлый с тёмной обводкой: красный «Bad» на красном знамени сливался в розовое пятно.
+            Label(Px(340, 98, 768, 70), won ? "ПОБЕДА" : "ПОРАЖЕНИЕ", TBanner, won ? Gold : BannerDefeat, TextAnchor.MiddleCenter, false, true);
             Label(Px(198, 208, 393, 58), "НАШИ ПОТЕРИ", TBody, Ink);
             Label(Px(857, 208, 393, 58), "ПОТЕРИ ВРАГА", TBody, Ink);
             float[] cx = { 226f, 391f, 557f }, cy = { 368f, 528f, 688f };
