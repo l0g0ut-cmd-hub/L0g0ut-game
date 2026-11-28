@@ -179,7 +179,7 @@ namespace BladePath
             shots.Add(new Shot { a = from, b = best.pos + new Vector2(0f, -R * 0.8f), t0 = BattleNow, dur = 0.45f });
             Hurt(best,dmg,.8f);
             Burst("fx_arrow_hit", best.pos + new Vector2(0f, -R * 1.0f), R * 2.8f, 40f);
-            texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = new Color(1f, 0.85f, 0.4f) });
+            texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = Warm });
             Log("Баллиста (наводка) → " + best.t.name + ": " + dmg + " урона.");
             queue.RemoveAll(o => !o.Alive);
             CheckEnd();
@@ -512,7 +512,7 @@ namespace BladePath
                     shots.Add(new Shot { a = from, b = best.pos + new Vector2(0f, -R * 0.8f), t0 = BattleNow, dur = 0.45f });
                     Hurt(best,dmg,.8f);
                     Burst("fx_arrow_hit", best.pos + new Vector2(0f, -R * 1.0f), R * 2.8f, 40f);
-                    texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = new Color(1f, 0.85f, 0.4f) });
+                    texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = Warm });
                     Log("Баллиста → " + best.t.name + ": " + dmg + " урона.");
                 }
             }
@@ -524,7 +524,7 @@ namespace BladePath
                 {
                     int h = Mathf.Min(hurt.t.hp - hurt.topHp, Random.Range(10, 26));
                     hurt.topHp += h;
-                    texts.Add(new Float { p = hurt.pos + new Vector2(0f, -R * 2f), s = "+" + h, t0 = BattleNow, col = new Color(0.55f, 1f, 0.55f) });
+                    texts.Add(new Float { p = hurt.pos + new Vector2(0f, -R * 2f), s = "+" + h, t0 = BattleNow, col = Good });
                     Burst("fx_heal", hurt.pos + new Vector2(0f, -R * 0.9f), R * 2.6f);
                 }
             }
@@ -579,7 +579,7 @@ namespace BladePath
                 int dmg = siegeDef ? Random.Range(10, 18) * (1 + Estate.ForgeBonus) * (1 + Realm.D.fort) : Random.Range(8, 15) * (1 + Profile.Cycle);
                 shots.Add(new Shot { a = Center(WallC, r) + new Vector2(0f, -R * 2f), b = best.pos + new Vector2(0f, -R * 0.8f), t0 = BattleNow, dur = 0.45f });
                 Hurt(best,dmg,.8f);
-                texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = new Color(1f, 0.45f, 0.35f) });
+                texts.Add(new Float { p = best.pos + new Vector2(0f, -R * 2f), s = "−" + dmg, t0 = BattleNow + 0.3f, col = Bad });
                 Log("Башня → " + best.t.name + ": " + dmg + " урона.");
             }
         }
@@ -831,7 +831,7 @@ namespace BladePath
             else if (!ranged) { a.lungeDir = (d.pos - a.pos).normalized; a.lunge = 1f; yield return 0.18f; }
             int dmg = Damage(a, d, ranged, false);
             bool lucky = !a.enemy && Luck > 0 && Random.value < Luck / 12f;   // удача («Герои»): двойной урон
-            if (lucky) { dmg *= 2; texts.Add(new Float { p = a.pos + new Vector2(0f, -R * 2.6f), s = "УДАЧА!", t0 = BattleNow, col = new Color(0.6f, 1f, 0.5f) }); }
+            if (lucky) { dmg *= 2; texts.Add(new Float { p = a.pos + new Vector2(0f, -R * 2.6f), s = "УДАЧА!", t0 = BattleNow, col = Good }); }
             int before = d.count;
             Hurt(d, dmg);
             if (!ranged) Burst("fx_slash_hit", d.pos + new Vector2(0f, -R * 1.1f), R * 3f, 36f);
@@ -844,12 +844,12 @@ namespace BladePath
                     if (o == null || o.enemy == a.enemy || !o.Alive || !struck.Add(o)) continue;
                     int od = Damage(a, o, false, false); Hurt(o,od);
                     Burst("fx_slash_hit", o.pos + new Vector2(0f, -R * 1.1f), R * 2.6f, 36f);
-                    texts.Add(new Float { p = o.pos + new Vector2(0f, -R * 2f), s = "−" + od, t0 = BattleNow, col = o.enemy ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.45f, 0.35f) });
+                    texts.Add(new Float { p = o.pos + new Vector2(0f, -R * 2f), s = "−" + od, t0 = BattleNow, col = o.enemy ? Warm : Bad });
                 }
             }
             if (ranged && !a.t.magic && a.t.cell!=2) Burst("fx_arrow_hit", d.pos + new Vector2(0f, -R * 1.0f), R * 2.6f, 40f);
             int dead = before - Mathf.Max(0, d.count);
-            texts.Add(new Float { p = d.pos + new Vector2(0f, -R * 3.4f), s = "−" + dmg + (dead > 0 ? "  (" + dead + " пало)" : ""), t0 = BattleNow, col = d.enemy ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.45f, 0.35f) });
+            texts.Add(new Float { p = d.pos + new Vector2(0f, -R * 3.4f), s = "−" + dmg + (dead > 0 ? "  (" + dead + " пало)" : ""), t0 = BattleNow, col = d.enemy ? Warm : Bad });
             Log((a.enemy ? "Враг: " : "") + a.t.name + " → " + d.t.name + ": " + dmg + " урона" + (dead > 0 ? ", пало " + dead : "") + ".");
             UiFx.Play("ui_taiko_heavy", ranged ? 0.3f : 0.5f);
             yield return Mathf.Max(0.3f, a.actUntil - BattleNow);
@@ -894,7 +894,7 @@ namespace BladePath
             {
                 s.moraleUsed = true;
                 queue.Insert(0, s);
-                texts.Add(new Float { p = s.pos + new Vector2(0f, -R * 2.6f), s = "БОЕВОЙ ДУХ!", t0 = BattleNow, col = new Color(1f, 0.9f, 0.4f) });
+                texts.Add(new Float { p = s.pos + new Vector2(0f, -R * 2.6f), s = "БОЕВОЙ ДУХ!", t0 = BattleNow, col = Warm });
                 Log(s.t.name + ": боевой дух — ещё ход!");
             }
             NextTurn();
@@ -981,7 +981,7 @@ namespace BladePath
                     int heal = 50 + 10 * lv, max = target.start * target.t.hp;
                     int total = Mathf.Min(max, target.Total + heal);
                     target.count = Mathf.CeilToInt(total / (float)target.t.hp); target.topHp = total - (target.count - 1) * target.t.hp;
-                    texts.Add(new Float { p = target.pos + new Vector2(0f, -R * 2f), s = "+" + heal, t0 = BattleNow, col = new Color(0.5f, 1f, 0.6f) });
+                    texts.Add(new Float { p = target.pos + new Vector2(0f, -R * 2f), s = "+" + heal, t0 = BattleNow, col = Good });
                     Log("Исцеление: " + target.t.name + " — теперь " + target.count + ".");
                     break;
                 }
@@ -1012,7 +1012,7 @@ namespace BladePath
                     for (int q = 0; q < 2 && q < near.Count; q++) { HurtSpell(near[q], (45 + 14 * lv) / 2); Burst("fx_thunder", near[q].pos + new Vector2(0f, -R * 0.9f), R * 4f); }
                     break;
                 }
-                case 18: foreach (Stack o in stacks) if (o.Alive && !o.enemy) { int h = Mathf.Min(o.t.hp - o.topHp, 25 + 8 * lv); o.topHp += h; if (h > 0) texts.Add(new Float { p = o.pos + new Vector2(0f, -R * 2f), s = "+" + h, t0 = BattleNow, col = new Color(0.5f, 1f, 0.6f) }); } Log("Целебный дождь."); break;
+                case 18: foreach (Stack o in stacks) if (o.Alive && !o.enemy) { int h = Mathf.Min(o.t.hp - o.topHp, 25 + 8 * lv); o.topHp += h; if (h > 0) texts.Add(new Float { p = o.pos + new Vector2(0f, -R * 2f), s = "+" + h, t0 = BattleNow, col = Good }); } Log("Целебный дождь."); break;
                 case 19: target.spdB = 5; target.buffRounds = 1; Log("Врата теней: " + target.t.name + " быстрее."); break;
                 case 20: windRounds = Mathf.Max(windRounds, 2); foreach (Stack o in stacks) if (o.Alive && o.enemy) { o.spdB = -1; o.buffRounds = 2; } Log("Время замедлилось для врагов."); break;
                 case 21: target.atkB = 10; target.defB = -Mathf.CeilToInt(target.t.def * 0.5f); target.buffRounds = 1; Log("Берсерк: " + target.t.name + "."); break;
@@ -1021,7 +1021,7 @@ namespace BladePath
                     int heal = 120 + 30 * lv, max = target.start * target.t.hp;
                     int total = Mathf.Min(max, target.Total + heal);
                     target.count = Mathf.CeilToInt(total / (float)target.t.hp); target.topHp = total - (target.count - 1) * target.t.hp;
-                    texts.Add(new Float { p = target.pos + new Vector2(0f, -R * 2f), s = "+" + heal, t0 = BattleNow, col = new Color(0.5f, 1f, 0.6f) });
+                    texts.Add(new Float { p = target.pos + new Vector2(0f, -R * 2f), s = "+" + heal, t0 = BattleNow, col = Good });
                     Log("Павшие встают: " + target.t.name + " — теперь " + target.count + ".");
                     break;
                 }
@@ -1037,7 +1037,7 @@ namespace BladePath
             int before = s.count;
             Hurt(s,dmg);
             int dead = before - Mathf.Max(0, s.count);
-            texts.Add(new Float { p = s.pos + new Vector2(0f, -R * 3.4f), s = "−" + dmg + (dead > 0 ? "  (" + dead + " пало)" : ""), t0 = BattleNow, col = new Color(1f, 0.85f, 0.4f) });
+            texts.Add(new Float { p = s.pos + new Vector2(0f, -R * 3.4f), s = "−" + dmg + (dead > 0 ? "  (" + dead + " пало)" : ""), t0 = BattleNow, col = Warm });
             Log("Умение героя: " + s.t.name + " −" + dmg + (dead > 0 ? ", пало " + dead : "") + ".");
         }
 
@@ -2532,19 +2532,22 @@ namespace BladePath
                 Texture2D em = UiKit.Tex("UI/Battle/Kit/school_" + t);
                 if (em != null)
                 {
-                    float es = (t == bookPage ? 74f : 64f) * k;
+                    float es = (t == bookPage ? 84f : 70f) * k;
                     Color ec = GUI.color; if (t != bookPage) GUI.color = new Color(0.78f, 0.78f, 0.78f, 1f);
                     GUI.DrawTexture(new Rect(r.x + 1542f * k - es * 0.5f, r.y + (262f + t * 150f) * k - es * 0.5f, es, es), em);
                     GUI.color = ec;
                 }
-                Label(new Rect(r.x + 1436f * k, tr.y, (1504f - 1436f) * k, tr.height), Realm.SchoolName(t), TCaption, t == bookPage ? Gold : Dim);   // левее значка школы
+                // подписи на закладках убраны: в полосе 68 точек картины «ВОЗДУХ» ужималось до ~10 пикс. — название школы теперь
+                // в заголовке левой страницы, на закладке — только значок школы (крупнее)
                 if (GUI.Button(tr, GUIContent.none, GUIStyle.none)) { bookPage = t; bookFocus = -1; }
             }
             var page = new List<int>();
             for (int si = 0; si < Spells.Length && page.Count < 12; si++) if (Realm.SchoolOf(si) == bookPage) page.Add(si);
             Spell fs = bookFocus >= 0 && bookFocus < Spells.Length ? Spells[bookFocus] : null;
-            Label(new Rect(r.x + 280f * k, r.y + 135f * k, 340f * k, 62f * k), fs != null ? fs.name : "УМЕНИЯ ГЕРОЯ", TBody, Gold);
-            Label(new Rect(r.x + 925f * k, r.y + 135f * k, 345f * k, 62f * k), fs != null ? fs.hint + " · дух " + fs.cost : "Дух " + spirit + "/" + spiritMax + (castThisRound ? " · уже было" : ""), TBody, Ink,TextAnchor.MiddleCenter,true);
+            // заголовки — по тёмной середине плашек страниц (замер 29.11): левая плашка 251…626 (центр 438), правая 913…1275 (центр 1094),
+            // строки 130…190; раньше левая подпись была сдвинута на 12 точек вправо и обе заходили на концевые завитки
+            Label(new Rect(r.x + 290f * k, r.y + 132f * k, 296f * k, 58f * k), fs != null ? fs.name : "ШКОЛА · " + Realm.SchoolName(bookPage), TBody, Gold);
+            Label(new Rect(r.x + 950f * k, r.y + 132f * k, 288f * k, 58f * k), fs != null ? fs.hint + " · дух " + fs.cost : "Дух " + spirit + "/" + spiritMax + (castThisRound ? " · уже было" : ""), TBody, Ink,TextAnchor.MiddleCenter,true);
             for (int q = 0; q < 12; q++)
             {
                 if (q >= page.Count) break;
@@ -2565,7 +2568,20 @@ namespace BladePath
                 // первое касание — описание, второе — применить
                 if (GUI.Button(ic, GUIContent.none, GUIStyle.none)) { if (bookFocus == i && can) { bookFocus = -1; Select(i); return; } bookFocus = i; }
             }
-            if (HudButton(new Rect(r.center.x - 60f, r.yMax - 4f - 30f, 120f, 30f), "ЗАКРЫТЬ", true, false)) { bookOpen = false; bookFocus = -1; }
+            // «ЗАКРЫТЬ» — плашка btn_secondary внизу правой страницы, под гнёздами (раньше общая кнопка закрывала цветок нижней кромки
+            // книги по центру); касание вне книги тоже закрывает
+            Rect xb = new Rect(r.x + (1117f - 95f) * k, r.y + 812f * k, 190f * k, 56f * k);
+            Texture2D sec = UiKit.Tex("UI/Battle/Kit/btn_secondary");
+            bool close = false;
+            if (sec != null)
+            {
+                GUI.DrawTexture(xb, sec);
+                Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.2f, xb.width * 0.76f, xb.height * 0.6f), "ЗАКРЫТЬ", TStrong, Ink);
+                close = GUI.Button(xb, GUIContent.none, GUIStyle.none);
+            }
+            else close = HudButton(xb, "ЗАКРЫТЬ", true, false);
+            if (!close && Event.current.type == EventType.MouseDown && !r.Contains(Event.current.mousePosition)) { close = true; Event.current.Use(); }
+            if (close) { bookOpen = false; bookFocus = -1; }
         }
         static void DrawBookPlain()
         {
@@ -2656,11 +2672,16 @@ namespace BladePath
                     Color oc = GUI.color; if (lost <= 0) GUI.color = new Color(1f, 1f, 1f, 0.5f);
                     DrawPortrait(new Rect(c.x - d * 0.5f, c.y - d * 0.5f, d, d), st.t);
                     GUI.color = oc;
-                    // число потерь — на плашке под кольцом (кольцо на картине r=69 при портрете 128), а не тёмным прямоугольником шире круга
-                    Rect pl = new Rect(c.x - d * 0.34f, c.y + d * 0.38f, d * 0.68f, d * 0.34f);
+                    // число потерь — на плашке count_badge (324×164) у нижнего края кольца. Было 0,68 портрета и шрифт TBody —
+                    // «0» выходил ~10 пикс. и красным по тёмно-красной плашке. Теперь плашка 0,86 портрета (кольцо r=69 на картине,
+                    // до следующего ряда 160 — низ плашки не доходит до соседнего кольца), текст по красной середине плашки
+                    // (x 0,18…0,82, y 0,28…0,76 картинки), светлый с обводкой; без потерь — приглушённый.
+                    float bw = d * 0.86f, bh = bw * 164f / 324f;
+                    Rect pl = new Rect(c.x - bw * 0.5f, c.y + d * 0.44f - bh * 0.5f, bw, bh);
                     Texture2D badge = UiKit.Tex("UI/Battle/Kit/count_badge") ?? UiKit.Tex("UI/Battle/count_plaque");
                     if (badge != null) GUI.DrawTexture(pl, badge); else UiKit.Rect(pl, new Color(0.08f, 0.03f, 0.02f, 0.9f));
-                    Label(new Rect(pl.x + pl.width * 0.16f, pl.y + pl.height * 0.22f, pl.width * 0.68f, pl.height * 0.56f), lost > 0 ? "−" + lost : "0", TBody, lost > 0 ? Bad : Dim);
+                    Label(new Rect(pl.x + pl.width * 0.18f, pl.y + pl.height * 0.28f, pl.width * 0.64f, pl.height * 0.48f),
+                        lost > 0 ? "−" + lost : "0", TStrong, lost > 0 ? BannerDefeat : Dim, TextAnchor.MiddleCenter, false, lost > 0);
                     q++;
                 }
             }
