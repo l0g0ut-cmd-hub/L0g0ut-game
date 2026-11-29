@@ -45,7 +45,8 @@ def main():
     for it in req["items"]:
         for seed in it.get("seeds", [1]):
             prompt = (style + " " + it["prompt"]).strip()
-            p = {"prompt": prompt, "seed": seed}
+            p = {"prompt": prompt}
+            if req.get("use_seed"): p["seed"] = seed   # flux-1-schnell seed не принимает: варианты и так разные
             if "steps" in req: p["steps"] = req["steps"]
             for extra in ("width", "height", "negative_prompt", "guidance"):
                 if extra in req: p[extra] = req[extra]
