@@ -33,18 +33,39 @@ src = open(os.path.join(G, 'MapPads.cs'), encoding='utf-8').read()
 blk = src[src.index('BigForest = {'):]; blk = blk[:blk.index('};')]
 ids = {(round(p['x'], 4), round(p['y'], 4)): p['id'] for p in data['places']}
 for px, py, bx, by in [tuple(map(float, t)) for t in re.findall(r'Vector4\(([\d.]+)f, ([\d.]+)f, ([\d.]+)f, ([\d.]+)f\)', blk)]:
-    w = 74 * 1.05 * K; h = w * 0.8
+    tag = 'Open'
     X, Y = bx * W, by * H
-    items.append((ids.get((round(px, 4), round(py, 4)), '?') + ':дом', 'домик', X - w / 2, Y - h * 0.9, X + w / 2, Y + h * 0.1))
+    items.append((ids.get((round(px, 4), round(py, 4)), '?') + ':дом', 'домик', X, Y))
+tags = re.search(r'BigTag = \{ ([^}]*) \}', src)
+tags = [t.strip() for t in tags.group(1).split(',')] if tags else []
+fixed = []
+for i, it in enumerate(items):
+    if it[1] != 'домик':
+        fixed.append(it); continue
+    k = sum(1 for o in items[:i] if o[1] == 'домик')
+    t = tags[k] if k < len(tags) else 'Open'
+    size = (116 if t != 'Open' else 96) * K   # постройка атласа: ячейка-квадрат, основание (0,5; 0,948); видимая часть ~0,8 ячейки
+    X, Y = it[2], it[3]
+    fixed.append((it[0] + ('' if t == 'Open' else ' [' + t + ']'), 'домик', X - size * 0.4, Y - size * 0.86, X + size * 0.4, Y + size * 0.04))
+items = fixed
 
 rs = open(os.path.join(G, 'Realm.cs'), encoding='utf-8').read()
 SIZES = {0: (70, 56), 1: (52, 42), 2: (52, 42), 3: (66, 53), 4: (74, 59), 5: (60, 48), 6: (40, 40)}
 KIND = {0: 'рудник', 1: 'россыпь', 2: 'сундук', 3: 'нейтралы', 4: 'жилище', 5: 'обелиск', 6: 'артефакт'}
 objs = re.findall(r'new Obj\((\d+), (\d+), ([\d.]+)f, ([\d.]+)f, ([\d.]+)f, ([\d.]+)f\),\s*// (\S+)', rs)
 for i, (k, c, x, y, ax, ay, tag) in enumerate(objs):
-    k = int(k); w, h = SIZES[k]; w *= K; h *= K
+    k = int(k); c = int(c)
     X, Y = float(x) * W, float(y) * H
-    items.append((f'#{i} {KIND[k]} ({tag})', KIND[k], X - w / 2, Y - h * 0.9, X + w / 2, Y + h * 0.1 + (14 * K if k == 3 else 0)))
+    atlas = None
+    if k == 0: atlas = 116
+    elif k == 5: atlas = 96
+    elif k == 4 and c in (2, 3, 4, 5): atlas = 96 if c == 2 else 116
+    if atlas:
+        size = atlas * K
+        items.append((f'#{i} {KIND[k]} ({tag})', KIND[k], X - size * 0.4, Y - size * 0.86, X + size * 0.4, Y + size * 0.04))
+    else:
+        w, h = SIZES[k]; w *= K; h *= K
+        items.append((f'#{i} {KIND[k]} ({tag})', KIND[k], X - w / 2, Y - h * 0.9, X + w / 2, Y + h * 0.1 + (14 * K if k == 3 else 0)))
 
 def overlap(a, b):
     return max(0, min(a[4], b[4]) - max(a[2], b[2])) * max(0, min(a[5], b[5]) - max(a[3], b[3]))

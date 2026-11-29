@@ -2647,12 +2647,15 @@ namespace BladePath
                 Label(A(830f, rowC[i] - 34f, 1385f, rowC[i] + 34f), vals[i], TBody, Ink, TextAnchor.MiddleLeft);
             // ползунок окна найма закрыт плашкой со способностью отряда (ровно по колонке параметров), численность — в левой кнопке
             Rect band = A(663f, 632f, 1406f, 744f);
-            Texture2D lp = UiKit.Tex("UI/Battle/Kit/long_plaque");
+            // плашка без герба (long_plaque_plain — верхняя кромка дорисована ровной): у long_plaque при обрезке сверху оставался
+            // обрубок герба над плашкой (владелец 29.11: «что за уродство»)
+            Texture2D lpp = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
+            Texture2D lp = lpp ?? UiKit.Tex("UI/Battle/Kit/long_plaque");
             Rect body = band;
             UiKit.Rect(A(640f, 626f, 1430f, 750f), new Color(0.17f, 0.05f, 0.035f, 1f));   // ползунок не просвечивает (концы с шариками шире колонки)
             if (lp != null)
             {   // плашка атласа Kit — только тело, без герба и его обрубка (строки 75…205)
-                BodySlice(band, lp, 75f / 205f, 1f, 0.07f);
+                BodySlice(band, lp, lpp != null ? 0f : 75f / 205f, 1f, 0.07f);
                 body = new Rect(band.x + band.width * 0.06f, band.y + band.height * 0.14f, band.width * 0.88f, band.height * 0.72f);
             }
             else UiKit.Rect(new Rect(band.x + 4f, band.y + 3f, band.width - 8f, band.height - 6f), new Color(0.11f, 0.035f, 0.025f, 1f));
