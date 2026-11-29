@@ -1,37 +1,19 @@
 {
- "name": "omens_v2",
+ "name": "omens_sheet",
  "model": "@cf/black-forest-labs/flux-1-schnell",
  "steps": 8,
- "style": "Dark fantasy strategy game icon, hand-painted oil style, feudal Japan setting, single object centered with empty margin around it, ornate detail, gilded metal and lacquer, dramatic rim light, isolated on a pure flat black background, no text, no letters, no frame, no watermark.",
+ "style": "",
  "items": [
   {
-   "file": "luck",
-   "prompt": "a shining golden horseshoe charm, open end facing up, warm golden glow and tiny sparkles",
+   "file": "sheet",
+   "prompt": "A game UI icon sheet: eight icons arranged in a neat grid of 4 columns and 2 rows, evenly spaced, each icon fully separate with black space around it, all eight painted in exactly the same consistent style by the same artist: dark fantasy feudal Japan, hand-painted, aged gold metal with dark red lacquer accents, same warm rim light, same scale. Top row left to right: 1) a golden horseshoe with open end up, 2) a pair of spread golden feathered wings with a round gold emblem, 3) a golden horseshoe snapped in two halves, 4) a torn dark red banner hanging limp from a broken pole. Bottom row left to right: 5) a round wooden shield with gold rim and two arrows stuck in it, 6) a curved katana with a golden slash arc, 7) a tanto dagger stabbed downward, 8) a glowing paper ofuda talisman with a gold seal. Pure flat black background, no text, no numbers, no letters, no frame, no watermark.",
    "seeds": [
     1,
     2,
     3,
-    4
-   ]
-  },
-  {
-   "file": "routed",
-   "prompt": "a torn dark blood-red war banner hanging limp from a broken wooden spear pole, tattered frayed edges, gloomy, deep crimson",
-   "seeds": [
-    1,
-    2,
-    3,
-    4
-   ]
-  },
-  {
-   "file": "rear",
-   "prompt": "a short tanto dagger plunged into the back plate of black lacquered samurai armor, red glint",
-   "seeds": [
-    1,
-    2,
-    3,
-    4
+    4,
+    5,
+    6
    ]
   }
  ]
