@@ -829,7 +829,6 @@ namespace BladePath
         {
             terrain = false; cell = -1;
             NodeType t = n.Type;
-            bool fight = t == NodeType.Duel || t == NodeType.Ambush || t == NodeType.Elite;
             if (tag == MapPads.Open)
             {
                 if (n.IsTavern) { cell = 0; return true; }
@@ -844,18 +843,9 @@ namespace BladePath
                 }
                 return cell >= 0;
             }
-            if (fight && n.done) return false;   // у воды, скал и в лесу после боя стоянки не остаётся
-            terrain = true;
-            bool holy = t == NodeType.Shrine || t == NodeType.ClanShrine || t == NodeType.Dojo || t == NodeType.Event;
-            switch (tag)
-            {
-                case MapPads.Water: cell = 0; break;
-                case MapPads.Ledge: cell = holy ? 1 : t == NodeType.Smith ? 9 : 2; break;
-                case MapPads.Rocks: cell = t == NodeType.Smith ? 9 : holy ? 8 : t == NodeType.Treasure ? 5 : 2; break;
-                case MapPads.Forest: cell = 7; break;
-                case MapPads.Bridge: cell = 3; break;
-            }
-            return cell >= 0;
+            // у воды, скал, в лесу и у моста постройку не ставим (владелец 30.11, вариант 3а): вписанные постройки terrain_builds
+            // выглядели приклеенными островками — там остаётся только значок точки
+            return false;
         }
         void DrawDarkBuildings()
         {

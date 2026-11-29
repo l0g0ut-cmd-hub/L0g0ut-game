@@ -6,6 +6,9 @@ namespace BladePath
     {
         Transform root,left,right,upper,lower;
         public Transform tip { get; private set; }
+        /// <summary>Рукоять оружия (у лука — кисть с луком) и направление выстрела в мире: от натягивающей руки к луку.</summary>
+        public Vector3 Grip { get { return root ? root.position : Vector3.zero; } }
+        public Vector3 Aim { get { return left && right ? (left.position - right.position) : Vector3.zero; } }
         SkinnedMeshRenderer body;
         Mesh stowed,drawn;
         bool gun, bow, carried;

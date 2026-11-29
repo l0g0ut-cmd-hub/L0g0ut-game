@@ -480,6 +480,13 @@ namespace BladePath
         }
 
         /// <summary>Выкуп при сдаче («Герои 3»): половина цены уцелевших бойцов.</summary>
+        /// <summary>Заголовок окна на плашке long_plaque (цветок сакуры сверху): текст — в гладкой части под цветком, концы плашки не тянутся.</summary>
+        internal static void TitlePlaque(Rect pr, string title)
+        {
+            Texture2D lp = UiKit.Tex("UI/Battle/Kit/long_plaque");
+            if (lp != null) UiKit.Slice(pr, lp, pr.height / lp.height, 0.07f, 0f, 0.5f, 0f, Color.white);
+            Label(new Rect(pr.x + 34f, pr.y + pr.height * 0.40f, pr.width - 68f, pr.height * 0.46f), title, 17f, Gold);
+        }
         static int exitAsk = -1;   // 3 — бегство, 4 — сдача: окно подтверждения с ценой
         /// <summary>Пункт 8 (владелец 29.11): цена бегства и сдачи — до решения. Плашка по центру, две кнопки одной ширины группой по центру.</summary>
         static void DrawExitAsk()
@@ -491,14 +498,14 @@ namespace BladePath
             string l1 = flee ? "Армия рассеется: " + men + " бойцов не вернутся." : "Выкуп " + ransom + " мон (есть " + Profile.Gold + ").";
             string l2 = flee ? "Полководец уйдёт живым, мон не потратишь." : "Армия уцелеет: " + men + " бойцов вернутся в поместье.";
             UiKit.Rect(new Rect(0f, 0f, W, 540f), new Color(0f, 0f, 0f, 0.45f));
-            Rect r = new Rect(W * 0.5f - 240f, 170f, 480f, 200f);
-            Texture2D plain = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
-            if (plain != null) BodySlice(r, plain, 0f, 1f, 0.07f); else UiKit.Rect(r, new Color(0.12f, 0.04f, 0.03f, 0.96f));
-            Label(new Rect(r.x + 40f, r.y + 24f, r.width - 80f, 30f), head, THead, Gold);
-            Label(new Rect(r.x + 50f, r.y + 62f, r.width - 100f, 20f), l1, TBody, Ink);   // две строки — ровно, без висящего слова
-            Label(new Rect(r.x + 50f, r.y + 84f, r.width - 100f, 20f), l2, TBody, Ink);
+            Rect r = new Rect(W * 0.5f - 250f, 150f, 500f, 230f);
+            UiKit.Rect(r, new Color(0.08f, 0.04f, 0.02f, 0.97f));
+            Texture2D pt = UiKit.Tex("UI/editor_panel"); if (pt != null) UiKit.Slice(r, pt, 0.36f, 0.15f, 0f, 0.075f, 0f, Color.white);
+            TitlePlaque(new Rect(r.center.x - 150f, r.y + 4f, 300f, 66f), head);   // заголовок на подложке (владелец 30.11)
+            Label(new Rect(r.x + 50f, r.y + 88f, r.width - 100f, 22f), l1, TBody, Ink);   // две строки — ровно, без висящего слова
+            Label(new Rect(r.x + 50f, r.y + 114f, r.width - 100f, 22f), l2, TBody, Ink);
             Texture2D sec = UiKit.Tex("UI/Battle/Kit/btn_secondary");
-            float bw = 150f, bh = 40f, gap = 16f, bx = r.center.x - bw - gap * 0.5f, by = r.yMax - bh - 34f;   // над нижней кромкой рамки, не на ней
+            float bw = 170f, bh = 40f, gap = 16f, bx = r.center.x - bw - gap * 0.5f, by = r.yMax - bh - 26f;   // над нижней кромкой рамки, не на ней
             string[] cap = { flee ? "БЕЖАТЬ" : "ЗАПЛАТИТЬ", "ОСТАТЬСЯ" };
             for (int k = 0; k < 2; k++)
             {
@@ -507,7 +514,7 @@ namespace BladePath
                 Color oc = GUI.color; GUI.color = ok ? Color.white : new Color(1f, 1f, 1f, DisabledA);
                 if (sec != null) GUI.DrawTexture(b, sec); else UiKit.Rect(b, new Color(0.3f, 0.08f, 0.05f));
                 GUI.color = oc;
-                Label(new Rect(b.x + b.width * 0.12f, b.y + b.height * 0.22f, b.width * 0.76f, b.height * 0.59f), cap[k], TStrong, ok ? Ink : Dim);
+                Label(new Rect(b.x + b.width * 0.12f, b.y + b.height * 0.145f, b.width * 0.76f, b.height * 0.59f), cap[k], TStrong, ok ? Ink : Dim);
                 if (!GUI.Button(b, GUIContent.none, GUIStyle.none) || !ok) continue;
                 if (k == 1) { exitAsk = -1; return; }
                 if (fromEstate) Estate.AfterBattle(!flee ? Survivors() : new List<KeyValuePair<int, int>>(), false);   // сдался — армия цела, бежал — рассеялась
@@ -834,15 +841,32 @@ namespace BladePath
             // точка вылета — кончик оружия на экране; если проекция неправдоподобна (дальше, чем фигура дотянется),
             // — у самого стрелка на уровне груди, чуть впереди (жалоба владельца 28.11: вспышка и стрелы — посреди поля)
             float side=d.pos.x>=a.pos.x?1f:-1f;
-            // лук держат в левой руке: стрела уходит от рукояти лука (кисть), а не от верхнего плеча лука (weapon.tip) — владелец 29.11
-            Transform muzzle=gun ? (a.weapon!=null ? a.weapon.tip : a.leftHand) : (a.leftHand!=null ? a.leftHand : a.weapon!=null ? a.weapon.tip : null);
-            Vector2 from=Plausible(ScreenPoint(muzzle,Vector2.zero),a,new Vector2(side*R*0.8f,-R*1.7f),"from");
+            // стрела вылетает из лука (владелец 30.11: «летит не из лука и по странной траектории»): точка вылета — рукоять лука
+            // (корень оружия на кисти), направление первого участка — линия натянутой стрелы (от натягивающей руки к луку).
+            // Запасной точки «у груди фигуры» больше нет: если кость не нашлась — пишем в лог и берём кисть/кончик оружия как есть.
+            Vector3 gripW = a.weapon!=null ? a.weapon.Grip : Vector3.zero;
+            Transform muzzle=gun ? (a.weapon!=null ? a.weapon.tip : a.leftHand) : a.leftHand;
+            Vector2 from = !gun && a.weapon!=null && gripW!=Vector3.zero && liveCam ? WorldToGui(gripW) : ScreenPoint(muzzle,Vector2.zero);
+            if(from==Vector2.zero){ Debug.LogWarning("TACTICS_SHOT_POINT from "+a.t.name+": нет кости руки/оружия — точка у фигуры"); from=a.pos+new Vector2(side*R*0.8f,-R*1.7f); }
             Vector2 to=Plausible(ScreenPoint(d.chest,Vector2.zero),d,new Vector2(0f,-R*1.5f),"to");
+            Vector2 aimDir=Vector2.zero;
+            if(!gun && a.weapon!=null && liveCam && a.weapon.Aim.sqrMagnitude>1e-6f)
+            {
+                Vector2 tipS=WorldToGui(gripW+a.weapon.Aim.normalized*0.5f);
+                aimDir=(tipS-from); if(aimDir.sqrMagnitude>1e-4f) aimDir.Normalize();
+                if(Vector2.Dot(aimDir,(to-from).normalized)<0.2f) aimDir=Vector2.zero;   // лук смотрит мимо цели — летим по обычной дуге
+            }
             Vector2 direction=to-from;
             float cells=direction.magnitude/Mathf.Max(R,1f);
             float flight=gun?Mathf.Clamp(cells*.006f,.05f,.14f):Mathf.Clamp(cells*.028f,.16f,.55f);
             if(gun) Burst("fx_musket",from,R*2.5f,48f,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg);
-            else shots.Add(new Shot { a=from,b=to,t0=BattleNow,dur=flight,magic=a.t.magic });
+            else
+            {
+                float dist=(to-from).magnitude;
+                Vector2 ctrl = aimDir!=Vector2.zero ? from+aimDir*dist*0.45f
+                    : (from+to)*0.5f+new Vector2(0f,-Mathf.Min(dist*(a.t.magic?0.05f:0.12f),R*(a.t.magic?0.4f:1.1f))*2f);
+                shots.Add(new Shot { a=from,b=to,c=ctrl,t0=BattleNow,dur=flight,magic=a.t.magic });
+            }
             yield return flight;
             yield return Strike(a, d, true);
             EndTurn();
@@ -856,6 +880,7 @@ namespace BladePath
             if(!ok) Debug.LogWarning("TACTICS_SHOT_POINT "+what+" "+s.t.name+" projected="+p+" unit="+s.pos+" — у фигуры");
             return ok?p:s.pos+near;
         }
+        static Vector2 WorldToGui(Vector3 w){ Vector3 v=liveCam.WorldToViewportPoint(w); return new Vector2(v.x*W,(1f-v.y)*540f); }
         static Vector2 ScreenPoint(Transform joint,Vector2 fallback)
         {
             if(!joint || !liveCam) return fallback;
@@ -1882,7 +1907,7 @@ namespace BladePath
         const float DisabledA = 0.4f;                         // прозрачность недоступного (было 0,38 / 0,4 / 0,5 / 0,55)
         const float TCaption = 9.5f, TBody = 11f, TStrong = 13f, THead = 16f, TTitle = 22f;   // шкала шрифтов (точки; ×2 = пикс. при 1080)
         static readonly Color BannerDefeat = new Color(1f, 0.9f, 0.78f);      // светлый заголовок поражения (на красном знамени)
-        struct Shot { public Vector2 a, b; public float t0, dur; public bool magic; }
+        struct Shot { public Vector2 a, b, c; public float t0, dur; public bool magic; }   // c — опорная точка кривой Безье: первый участок полёта идёт по линии натянутой стрелы
         class Float { public Vector2 p; public string s; public float t0; public Color col = Color.white; public int icon = -1; }
         static readonly List<Shot> shots = new List<Shot>();
 
@@ -2211,6 +2236,7 @@ namespace BladePath
             GUI.DrawTextureWithTexCoords(new Rect(r.xMax - cw, r.y, cw, r.height), t, new Rect(1f - cap, y, cap, h));
         }
 
+        static Vector2 Bez(Shot s, float t) { float u = 1f - t; return u * u * s.a + 2f * u * t * s.c + t * t * s.b; }
         static void DrawFx()
         {
             float now = BattleNow;
@@ -2220,10 +2246,10 @@ namespace BladePath
                 if (k >= 1f) { shots.RemoveAt(i); continue; }
                 // дуга — по дальности (как у настоящей стрелы): вблизи почти прямо, издалека — чуть выше; раньше подъём был
                 // 1,4 клетки при любой дальности и стрела в упор взлетала горбом (владелец 29.11)
-                float arc = Mathf.Min((s.b - s.a).magnitude * (s.magic ? 0.05f : 0.12f), R * (s.magic ? 0.4f : 1.1f));
-                Vector2 p = Vector2.Lerp(s.a, s.b, k) + new Vector2(0f, -4f * k * (1f - k) * arc);
+                // квадратичная кривая Безье a→c→b: из лука по линии стрелы, затем плавно к цели (опорная точка c задаётся при выстреле)
+                Vector2 p = Bez(s, k);
                 float kq = Mathf.Max(0f, k - 0.04f);
-                Vector2 q = Vector2.Lerp(s.a, s.b, kq) + new Vector2(0f, -4f * kq * (1f - kq) * arc);
+                Vector2 q = Bez(s, kq);
                 // снаряд из листа владельца (петля, нарисован летящим вправо) — повёрнут по касательной полёта
                 Texture2D pt = Event.current.type == EventType.Repaint ? UiKit.Tex(s.magic ? "UI/Battle/fx_orb_fly" : "UI/Battle/fx_arrow_fly") : null;
                 if (pt != null && (p - q).sqrMagnitude > 0.01f)
@@ -2677,7 +2703,7 @@ namespace BladePath
             if (sec != null)
             {
                 GUI.DrawTexture(xb, sec);
-                Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.22f, xb.width * 0.76f, xb.height * 0.59f), "ЗАКРЫТЬ", TStrong, Ink);
+                Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.145f, xb.width * 0.76f, xb.height * 0.59f), "ЗАКРЫТЬ", TStrong, Ink);
                 close = GUI.Button(xb, GUIContent.none, GUIStyle.none);
             }
             else close = HudButton(xb, "ЗАКРЫТЬ", true, false);
@@ -2793,7 +2819,7 @@ namespace BladePath
             Label(Px(352, 819, 744, 60), line, TBody, Ink,TextAnchor.MiddleCenter,true);   // внутри плашки (818…880 на картине), шрифт ужмётся
             string main = mapNode >= 0 || neutralDone != null ? "НА КАРТУ" : fromEstate ? "В ПОМЕСТЬЕ" : "ЕЩЁ БОЙ";
             Rect mb = Px(476, 914, 496, 84);   // кнопка целиком (нажатие)
-            Label(Px(520, 932, 408, 62), main, TStrong, Gold);   // красная середина кнопки между золотыми кромками: строки 930…996 (tools/check_centering.py)
+            Label(Px(520, 925.5f, 408, 62), main, TStrong, Gold);   // −6,5: на устройстве (скрин 30.11) заглавные стояли на 6 пикс. ниже середины красного поля   // красная середина кнопки между золотыми кромками: строки 930…996 (tools/check_centering.py)
             if (GUI.Button(mb, GUIContent.none, GUIStyle.none))
             {
                 if (neutralDone != null) { System.Action<bool> cb = neutralDone; neutralDone = null; cb(won); Close(); returned = true; }
@@ -2809,7 +2835,7 @@ namespace BladePath
                 if (sec != null)
                 {
                     GUI.DrawTexture(xb, sec);
-                    Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.22f, xb.width * 0.76f, xb.height * 0.59f), "ВЫЙТИ", TStrong, Ink);
+                    Label(new Rect(xb.x + xb.width * 0.12f, xb.y + xb.height * 0.145f, xb.width * 0.76f, xb.height * 0.59f), "ВЫЙТИ", TStrong, Ink);
                     if (GUI.Button(xb, GUIContent.none, GUIStyle.none)) Close();
                 }
                 else if (HudButton(xb, "ВЫЙТИ", true, false)) Close();

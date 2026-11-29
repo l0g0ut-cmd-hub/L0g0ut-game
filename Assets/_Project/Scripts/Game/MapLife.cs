@@ -461,8 +461,13 @@ namespace BladePath
             return true;
         }
 
-        /// <summary>Непрозрачность струи по высоте (0 — верх, 1 — низ): нижние 40 % плавно тают, без резкого обрыва.</summary>
-        static float FallFade(float v) { float u = Mathf.Clamp01((1f - v) / 0.4f); return u * u * (3f - 2f * u); }
+        /// <summary>Непрозрачность струи по высоте (0 — верх, 1 — низ): верхние 15 % проявляются, нижние 40 % тают — без резких кромок.</summary>
+        static float FallFade(float v)
+        {
+            float u = Mathf.Clamp01((1f - v) / 0.4f);
+            float w = Mathf.Clamp01(v / 0.15f);   // и верх проявляется плавно (владелец 30.11: вода льётся из озера, без резкой кромки сверху)
+            return u * u * (3f - 2f * u) * (w * w * (3f - 2f * w));
+        }
 
         static bool DrawTerrainFall(MapEffect e, Rect r, float t, out Vector2 impact)
         {

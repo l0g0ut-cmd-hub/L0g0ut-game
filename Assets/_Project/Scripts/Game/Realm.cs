@@ -124,16 +124,15 @@ namespace BladePath
         {
             terrain = false; cell = -1;
             if (!(Campaign.Region == 0 && MapGeom.TexHt[0] > 1024)) return false;   // атласы — под большую карту Леса теней
-            if (o.kind == 0) { terrain = true; cell = new[] { 4, 6, 9, 10, 11, 5 }[Mathf.Clamp(o.cell, 0, 5)]; return true; }   // золото, лесопилка, железо, рис, сера, кристаллы
+            // постройки «со своим куском местности» (terrain_builds) на карту не ставим — выглядели приклеенными островками с туманным
+            // ореолом (владелец 30.11, вариант 3а): рудники и жилища рисуются своими картинками из атласов «Героев» (H3/mines, H3/dwellings)
+            if (o.kind == 0) return false;
             if (o.kind == 5) { cell = 16; return true; }   // обелиск
             if (o.kind == 4)
             {
                 switch (o.cell)
                 {
                     case 2: cell = 0; return true;                    // придорожный постоялый двор
-                    case 3: terrain = true; cell = 8; return true;    // врата горного храма
-                    case 4: terrain = true; cell = 7; return true;    // дом синоби — хижина в лесу
-                    case 5: terrain = true; cell = 1; return true;    // пагода онмёдзи — святилище на уступе
                 }
             }
             return false;
@@ -196,7 +195,10 @@ namespace BladePath
                     if ((o.kind == 0 || o.kind == 4) && flags != null)   // флаг владельца на шесте: наш — алый, ничей — серый
                     {
                         int f = D.owned.Contains(i) ? 0 : D.enemyOwned.Contains(i) ? 4 : 7;
-                        GUI.DrawTextureWithTexCoords(new Rect(r.x + w * 0.02f, r.y - h * 0.12f, w * 0.26f, h * 0.5f), flags, Cell(f, 4, 2));
+                        // флаг крупнее и над постройкой, на шесте (владелец 30.11: захватил шахту — флага не видно, «мелкий или под чем-то»)
+                        Rect fr = new Rect(r.xMax - w * 0.34f, r.y - h * 0.62f, w * 0.34f, h * 0.68f);
+                        UiKit.Rect(new Rect(fr.x + fr.width * 0.5f - 1.2f, fr.y + fr.height * 0.06f, 2.4f, fr.height + h * 0.42f), new Color(0.16f, 0.1f, 0.06f, 1f));   // шест до земли
+                        GUI.DrawTextureWithTexCoords(fr, flags, Cell(f, 4, 2));
                     }
                     // численность отряда («несколько», «стая», «толпа»…) на карте не пишем — она в карточке точки (владелец 30.11)
                 }
@@ -308,10 +310,11 @@ namespace BladePath
         {
             if (sel < 0 || sel >= Objs.Length) { win = Win.None; return; }
             Obj o = Objs[sel];
-            Rect r = new Rect(W * 0.5f - 300f, 125f, 600f, 290f);   // три кнопки по 170 с равными промежутками
+            Rect r = new Rect(W * 0.5f - 300f, 90f, 600f, 360f);   // три кнопки по 170 с равными промежутками; выше — под плашку заголовка и рамку портрета
             UiKit.Rect(r, new Color(0.08f, 0.04f, 0.02f, 0.97f));
             Texture2D pt = UiKit.Tex("UI/editor_panel"); if (pt != null) UiKit.Slice(r, pt, 0.36f, 0.15f, 0f, 0.075f, 0f, Color.white);
-            Rect pic = new Rect(r.x + 28f, r.y + 52f, 190f, 152f);
+            Rect frame = new Rect(r.x + 30f, r.y + 92f, 190f, 190f);   // отступы: 18 до плашки заголовка, 26 до кнопок, 30 от края окна   // рамка портрета (владелец 30.11: «без какой-то рамки»)
+            Rect pic = new Rect(frame.x + 14f, frame.y + 14f, frame.width - 28f, frame.height - 28f);
             string title = "", text = ""; Texture2D t = null; Rect uv = new Rect();
             Texture2D mines = UiKit.Tex("UI/H3/mines");
             switch (o.kind)
@@ -324,12 +327,20 @@ namespace BladePath
                 case 6: { int g = ArtGuard(sel); title = General.Arts[o.cell].name.ToUpper(); text = "Артефакт на земле. Охрана: " + Tactics.FoeName(ArtGuardFoe[g]).ToLower() + ", " + Size(ArtGuardN[g]) + ". " + General.ArtText(o.cell) + "."; t = UiKit.Tex("UI/artifacts"); uv = Cell(o.cell, 4, 4); break; }
                 case 5: { int got = 0; for (int b = 0; b < 3; b++) if ((D.obelisks & (1 << b)) != 0) got++; title = "ОБЕЛИСК"; text = "Знаки на камне — часть древней карты. Открыто обелисков: " + got + " из 3."; t = UiKit.Tex("UI/MapObjects/objects_dark_0"); uv = Cell(9, 5, 4); break; }
             }
-            // окно объекта (владелец 29.11: «уродство»): картинка — в тёмном гнезде с отступом от краёв ячейки (снизу просвечивал
-            // соседний ряд атласа), текст крупнее и по центру высоты своей колонки, кнопки одной ширины по краям окна
-            UiKit.Rect(new Rect(pic.x - 4f, pic.y - 4f, pic.width + 8f, pic.height + 8f), new Color(0.04f, 0.02f, 0.01f, 0.55f));
-            if (t != null) GUI.DrawTextureWithTexCoords(pic, t, new Rect(uv.x + uv.width * 0.02f, uv.y + uv.height * 0.05f, uv.width * 0.96f, uv.height * 0.92f));
-            UiKit.Text(new Rect(r.x + 20f, r.y + 12f, r.width - 40f, 28f), title, 17f, Gold);
-            Rect textR = new Rect(pic.xMax + 18f, pic.y, r.xMax - pic.xMax - 40f, pic.height);
+            // окно объекта: портрет в рамке из кромки окна (editor_panel), картинка — с сохранением пропорций ячейки
+            // (раньше тянулась 190×152 и была без рамки); заголовок — на плашке с цветком, как в бою
+            UiKit.Rect(frame, new Color(0.08f, 0.04f, 0.02f, 0.97f));
+            if (pt != null) UiKit.Slice(frame, pt, 0.22f, 0.15f, 0f, 0.075f, 0f, Color.white);   // рамка портрета — та же резная кромка с заклёпками, что у окна (владелец 30.11: рамка с когтями — «хуйня»)
+            if (t != null)
+            {
+                Rect su = new Rect(uv.x + uv.width * 0.02f, uv.y + uv.height * 0.05f, uv.width * 0.96f, uv.height * 0.92f);
+                float asp = su.width * t.width / Mathf.Max(1f, su.height * t.height);
+                Rect fit = asp >= 1f ? new Rect(pic.x, pic.center.y - pic.width / asp * 0.5f, pic.width, pic.width / asp)
+                                     : new Rect(pic.center.x - pic.height * asp * 0.5f, pic.y, pic.height * asp, pic.height);
+                GUI.DrawTextureWithTexCoords(fit, t, su);
+            }
+            Tactics.TitlePlaque(new Rect(r.center.x - 160f, r.y + 4f, 320f, 70f), title);
+            Rect textR = new Rect(frame.xMax + 18f, frame.y, r.xMax - frame.xMax - 40f, frame.height);
             UiKit.Text(textR, text, 15f, Ink, TextAnchor.MiddleCenter);
             float by = r.yMax - 52f;
             // кнопки — группой по центру окна (владелец 29.11): сколько их у этого объекта, столько слотов по 170 с промежутком 16
@@ -379,13 +390,13 @@ namespace BladePath
                     int joinU = JoinUnit(o.cell);
                     if (ours >= theirs * 4)
                     {   // слабые бегут при виде армии
-                        UiKit.Text(new Rect(pic.xMax + 18f, pic.yMax - 22f, r.xMax - pic.xMax - 40f, 22f), "Отряд дрогнул и готов бежать.", 13f, Gold, TextAnchor.MiddleCenter);
+                        UiKit.Text(new Rect(frame.xMax + 18f, frame.yMax - 30f, r.xMax - frame.xMax - 40f, 22f), "Отряд дрогнул и готов бежать.", 13f, Gold, TextAnchor.MiddleCenter);
                         if (Btn(Slot(1 - shift), "ОТПУСТИТЬ")) { D.done.Add(sel); Save(); win = Win.None; return; }
                     }
                     else if (joinU >= 0 && ours >= theirs * 2)
                     {   // люди просятся на службу
                         int cost = n * Estate.Price[joinU];
-                        UiKit.Text(new Rect(pic.xMax + 18f, pic.yMax - 22f, r.xMax - pic.xMax - 40f, 22f), "Просятся на службу за " + cost + " мон.", 13f, Gold, TextAnchor.MiddleCenter);
+                        UiKit.Text(new Rect(frame.xMax + 18f, frame.yMax - 30f, r.xMax - frame.xMax - 40f, 22f), "Просятся на службу за " + cost + " мон.", 13f, Gold, TextAnchor.MiddleCenter);
                         if (Btn(Slot(1 - shift), "ПРИНЯТЬ", Profile.Gold >= cost))
                         { if (Estate.AddTroops(joinU, n)) { Profile.AddGold(-cost); D.done.Add(sel); Save(); Note("К армии примкнули: " + n + "."); } else Note("В армии уже 7 отрядов."); win = Win.None; return; }
                     }
