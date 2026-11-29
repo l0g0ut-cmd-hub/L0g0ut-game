@@ -353,19 +353,29 @@ namespace BladePath
                         Collider c = z.GetComponent<Collider>();
                         if (c != null) zs.AppendFormat("{0}:{1:F2}…{2:F2} ", z.zoneId, c.bounds.min.y - enemy.transform.position.y, c.bounds.max.y - enemy.transform.position.y);
                     }
-                Line(string.Format("overskin|{0}|{1}|голова скелета {2:F2} м, грудь {3:F2} м|зоны {4}", i, name,
+                // смещение тела модели от корня бойца к герою (+) / от героя (−) и вбок: зоны стоят у корня, а глаз видит модель
+                Vector3 toHero = player.transform.position - enemy.transform.position; toHero.y = 0f; toHero.Normalize();
+                Vector3 sideV = Vector3.Cross(Vector3.up, toHero);
+                System.Func<Transform, string> off = b => b == null ? "-" : string.Format("вперёд {0:+0.00;-0.00} вбок {1:+0.00;-0.00}",
+                    Vector3.Dot(b.position - enemy.transform.position, toHero), Vector3.Dot(b.position - enemy.transform.position, sideV));
+                Vector3 zc = Vector3.zero; int zn = 0;
+                if (enemy.zones != null) foreach (BodyZone z in enemy.zones) { if (z == null) continue; Collider c = z.GetComponent<Collider>(); if (c != null && z.zoneId == BodyZoneId.Torso) { zc += c.bounds.center; zn++; } }
+                string torso = zn > 0 ? string.Format("вперёд {0:+0.00;-0.00} вбок {1:+0.00;-0.00}", Vector3.Dot(zc / zn - enemy.transform.position, toHero), Vector3.Dot(zc / zn - enemy.transform.position, sideV)) : "-";
+                Line(string.Format("overskin|{0}|{1}|голова скелета {2:F2} м, грудь {3:F2} м|грудь {5}, голова {6}; зона торса {7}|зоны {4}", i, name,
                     rig != null && rig.head != null ? rig.head.position.y - enemy.transform.position.y : -1f,
-                    rig != null && rig.chest != null ? rig.chest.position.y - enemy.transform.position.y : -1f, zs));
+                    rig != null && rig.chest != null ? rig.chest.position.y - enemy.transform.position.y : -1f, zs,
+                    off(rig != null ? rig.chest : null), off(rig != null ? rig.head : null), torso));
+                foreach (AttackType at in new[] { AttackType.Overhead, AttackType.Thrust })
                 foreach (float dist in new[] { 1.1f, 1.3f, 1.5f, 1.7f })
                 {
                     yield return Place(dist);
                     ResetCounters(player);
                     SwingStat st = new SwingStat();
-                    if (!player.Attack(AttackType.Overhead)) { Line("overskin|" + i + "|d" + dist.ToString("F1") + "|удар не начался"); continue; }
-                    Strip strip = i == 0 && Mathf.Approximately(dist, 1.3f) ? new Strip(this, player, "overhead_skin0_d1.3", 4) : null;
+                    if (!player.Attack(at)) { Line("overskin|" + i + "|d" + dist.ToString("F1") + "|удар не начался"); continue; }
+                    Strip strip = i == 0 && at == AttackType.Overhead && Mathf.Approximately(dist, 1.3f) ? new Strip(this, player, "overhead_skin0_d1.3", 4) : null;
                     yield return RunSwing(player, st, null, strip);
                     if (strip != null) strip.Save();
-                    Line("overskin|" + i + "|" + name + "|d" + dist.ToString("F1") + "|" + Outcome(st));
+                    Line("overskin|" + i + "|" + name + "|" + at + "|d" + dist.ToString("F1") + "|" + Outcome(st));
                 }
             }
             if (es != null) es.Apply(was);
