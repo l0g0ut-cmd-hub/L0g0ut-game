@@ -1,22 +1,22 @@
-HTTP 400 luck_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (eaaa06e9-92d4-40c3-aaa8-f5e5b46b9006)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 luck_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (60abc5ea-c265-4cf7-b543-b5d4f512918a)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 luck_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (95a36ed4-679a-4733-8d12-9410f9007831)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 morale_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (3424a3d9-c07f-42c9-bfe7-c32c14d907a3)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 morale_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (45910ec7-0047-4962-9c53-b6a8b4a00c17)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 morale_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (a759da9f-5817-40a6-a2d4-055aa4fb241c)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 badluck_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (7a2e9d3e-1c31-4777-9f46-8c8ecd0981f8)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 badluck_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (afc38b59-f7a7-41db-a082-ec481f6c63ef)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 badluck_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (6453307b-03a3-4ba5-a8f5-9ac16f658fb4)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 routed_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (0c817a12-9589-490f-a898-889cc7556cf2)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 routed_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (54f9bba1-1558-43f1-8b54-7d767e77b292)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 routed_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (5d672dbf-e313-4ab6-a75f-ac5df7f1bd19)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 cover_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (d7311aed-af89-480a-9e62-4b3b28c54db8)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 cover_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (c3aa0af4-36e4-4ca7-ae7f-adf1eb15376d)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 cover_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (217920a8-f13b-40d3-84f4-6184b97e6f9e)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 flank_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (9e84f1e8-a803-4df3-9dd3-3be78cb75bff)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 flank_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (de9d4fb5-da24-4576-aab5-455cb81bc0c1)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 flank_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (6f39d232-aebf-471e-8ed8-beb32e1772e6)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 rear_11: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (c1b8a143-c96e-43de-98cb-16c706534774)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 rear_22: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (532cdb6c-b89d-4b50-a14e-0fffc88555bc)","code":5006}],"success":false,"result":{},"messages":[]}
-HTTP 400 rear_33: {"errors":[{"message":"AiError: Bad input: Error: Additional or unevaluated properties '/seed' at '/' not allowed (0be318cc-74b3-4c21-bd6e-4d69fe409e37)","code":5006}],"success":false,"result":{},"messages":[]}
-готово: 0
+ок   luck_11
+HTTP 400 luck_22: {"errors":[{"message":"AiError: AiError: Input prompt contains NSFW content. (6641f286-69d5-46df-b6b2-a1a4f57a4dc7)","code":8007}],"success":false,"result":{},"messages":[]}
+HTTP 400 luck_33: {"errors":[{"message":"AiError: AiError: Input prompt contains NSFW content. (b2ba086e-be09-4c5d-89a4-8b940f478c63)","code":8007}],"success":false,"result":{},"messages":[]}
+ок   morale_11
+ок   morale_22
+ок   morale_33
+ок   badluck_11
+ок   badluck_22
+ок   badluck_33
+ок   routed_11
+ок   routed_22
+ок   routed_33
+ок   cover_11
+ок   cover_22
+ок   cover_33
+ок   flank_11
+ок   flank_22
+ок   flank_33
+ок   rear_11
+ок   rear_22
+ок   rear_33
+готово: 19
