@@ -21,7 +21,7 @@ namespace BladePath
 
         public static readonly Stage[] Stages =
         {
-            new Stage { name = "ПОВЕРЖЕННЫЙ", title = "Неупокоенный страж ворот", hpMul = 1.0f, dmgMul = 0.85f, speedMul = 1.0f, aggr = -0.05f, kiMul = 1f, dashBias = 0f, heavyBias = 0f, tint = Color.white, aura = new Color(0.75f, 0.35f, 1f) , marks = 1, model = 4 },
+            new Stage { name = "ПОВЕРЖЕННЫЙ", title = "Неупокоенный страж ворот", hpMul = 1.0f, dmgMul = 0.85f, speedMul = 0.85f, aggr = -0.05f, kiMul = 1f, dashBias = 0f, heavyBias = 0f, tint = Color.white, aura = new Color(0.75f, 0.35f, 1f) , marks = 1, model = 4 },
             new Stage { name = "ТЕНЬ КЛАНА", title = "Убийца без лица", hpMul = 1.1f, dmgMul = 1.0f, speedMul = 1.12f, aggr = 0.05f, kiMul = 1f, dashBias = 0.35f, heavyBias = 0f, tint = new Color(0.9f, 0.92f, 1f), aura = new Color(0.3f, 0.5f, 1f) , marks = 2, model = 5 },
             new Stage { name = "КРОВАВЫЙ ОНИ", title = "Демон, пьющий сталь", hpMul = 1.3f, dmgMul = 1.1f, speedMul = 1.05f, aggr = 0.1f, kiMul = 1.1f, dashBias = 0f, heavyBias = 0.5f, tint = new Color(1f, 0.9f, 0.86f), aura = new Color(1f, 0.25f, 0.15f) , marks = 2, model = 2 },
             new Stage { name = "ПРОКЛЯТЫЙ СЁГУН", title = "Владыка мёртвого храма", hpMul = 1.6f, dmgMul = 1.2f, speedMul = 1.15f, aggr = 0.2f, kiMul = 1.6f, dashBias = 0.15f, heavyBias = 0.2f, tint = new Color(0.94f, 0.9f, 1f), aura = new Color(1f, 0.85f, 0.3f) , marks = 3, model = 3 },
@@ -34,13 +34,13 @@ namespace BladePath
         public static readonly Stage[] Foes =
         {
             new Stage { name = "ЛЕСНОЙ РАЗБОЙНИК", title = "Нож из кустов — и кошель с тебя", hpMul = 0.85f, dmgMul = 0.85f, speedMul = 1.12f, aggr = 0.12f, kiMul = 1f, dashBias = 0.2f, heavyBias = 0f,
-                        tint = Color.white, aura = new Color(1f, 0.5f, 0.15f), marks = 1, model = 6, art = "UI/enemy_full_bandit", trait = "наскакивает без передышки, но хлипок" },
+                        tint = Color.white, aura = new Color(1f, 0.5f, 0.15f), marks = 1, model = 6, art = "UI/enemy_full_bandit", trait = "бьёт сериями по три быстрых реза — после серии на миг открыт" },
             new Stage { name = "ЯМАБУСИ", title = "Горный отшельник, копящий дух", hpMul = 1.05f, dmgMul = 0.85f, speedMul = 0.95f, aggr = -0.05f, kiMul = 1.5f, dashBias = 0f, heavyBias = 0.15f,
-                        tint = Color.white, aura = new Color(1f, 0.8f, 0.3f), marks = 1, model = 7, art = "UI/enemy_full_yamabushi", trait = "терпелив и быстро копит дух — не давай ему отдышаться" },
+                        tint = Color.white, aura = new Color(1f, 0.8f, 0.3f), marks = 1, model = 7, art = "UI/enemy_full_yamabushi", trait = "держит дистанцию и копит дух — сблизься, и накопление собьётся" },
             new Stage { name = "АСИГАРУ-ДЕЗЕРТИР", title = "Бежал с поля боя — но не от драки", hpMul = 1.15f, dmgMul = 0.95f, speedMul = 0.9f, aggr = 0f, kiMul = 1f, dashBias = 0f, heavyBias = 0.45f,
-                        tint = Color.white, aura = new Color(1f, 0.3f, 0.15f), marks = 1, model = 8, art = "UI/enemy_full_ashigaru", trait = "медленный, рубит сверху — уходи вбок" },
+                        tint = Color.white, aura = new Color(1f, 0.3f, 0.15f), marks = 1, model = 8, art = "UI/enemy_full_ashigaru", trait = "медленный, рубит сверху — уйди вбок: промахнётся, и клинок застрянет в земле" },
             new Stage { name = "МАСКА КИЦУНЭ", title = "Убийца, что смеётся из тумана", hpMul = 0.9f, dmgMul = 0.9f, speedMul = 1.15f, aggr = 0.05f, kiMul = 1f, dashBias = 0.4f, heavyBias = 0f,
-                        tint = Color.white, aura = new Color(1f, 0.35f, 0.5f), marks = 1, model = 9, art = "UI/enemy_full_kitsune", trait = "уходит рывками и заходит сбоку" },
+                        tint = Color.white, aura = new Color(1f, 0.35f, 0.5f), marks = 1, model = 9, art = "UI/enemy_full_kitsune", trait = "рывком заходит сбоку — сразу после рывка открыта" },
         };
 
         public static int Index
@@ -72,14 +72,14 @@ namespace BladePath
             }
             else if (f == HermitFoe)
             {
-                s.name = "ОТШЕЛЬНИК"; s.title = "Старый мастер меча с острова"; s.model = 1; s.marks = 1;
+                s.name = "ОТШЕЛЬНИК"; s.title = "Старый мастер меча с острова"; s.model = 1; s.marks = 1; s.dmgMul *= 0.85f;   // Б10: непредсказуем, зато бьёт слабее
                 s.hpMul *= 1.1f; s.aura = new Color(0.75f, 0.85f, 1f); s.dashBias = 0.05f; s.heavyBias = 0.2f; s.aggr = -0.1f;
             }
             else if (f == RedFoe)
             {
                 s.name = "АЛЫЙ САМУРАЙ"; s.title = "Полумесяц на шлеме, кровь на доспехе"; s.model = 0; s.marks = 2;
                 s.hpMul *= 1.15f; s.dmgMul *= 1.05f; s.aura = new Color(1f, 0.35f, 0.2f); s.dashBias = 0.05f; s.heavyBias = 0.3f; s.aggr = 0.05f;
-                s.trait = "бьёт тяжело и терпеливо ждёт ошибки — не лезь под удар сверху";
+                s.trait = "на каждый удар в его блок отвечает встречным — не бей в блок, жди его атаку";
                 s.art = "UI/enemy_full_red_samurai";
             }
             return s;

@@ -1832,8 +1832,10 @@ namespace BladePath
             }
 
             // оглушение: рубящие выбивают из замаха сильнее
-            if (!chip && target.weapon != null && target.weapon.Phase == SwingPhase.Windup) target.weapon.ResetState();
-            if (!chip) target.Stun(dmg >= 20f ? 0.55f : 0.38f);
+            // Б1 (владелец 29.11): Поверженный не чувствует боли — попадание не сбивает его замах и не оглушает (удар он доводит)
+            bool painless = target == enemy && !FoeStandIn && Ladder.Current.name == "ПОВЕРЖЕННЫЙ";
+            if (!chip && !painless && target.weapon != null && target.weapon.Phase == SwingPhase.Windup) target.weapon.ResetState();
+            if (!chip && !painless) target.Stun(dmg >= 20f ? 0.55f : 0.38f);
 
             // здоровье врага в ноль: он не падает сам — равновесие ломается, открыто добивание (как в Sekiro)
             if (Hp(target) <= 0f && target == enemy && !executing && !target.Dead)

@@ -26,7 +26,7 @@ namespace BladePath
         static readonly Color Gold = VisualIdentity.Brass;
         static readonly Color Ink = VisualIdentity.Parchment;
         static readonly Color Dim = VisualIdentity.Subdued;
-        static readonly string[] EnemyTraits = { "обычный бой — учись отражать", "уходит в дым за спину, финтит", "бьёт по земле — перепрыгивай волну", "три фазы: залпы духа, затем дым" };
+        static readonly string[] EnemyTraits = { "не чувствует боли — удар не сбивает его замах, но он медленный", "уходит в дым и бьёт со спины — разворачивайся", "злеет с каждым попаданием, но и раскрывается чаще", "три фазы: стойкая защита, удары сверху, быстрые серии" };
         static readonly string[] EnemyFullArt = { "UI/enemy_full_fallen", "UI/enemy_full_shadow", "UI/enemy_full_oni", "UI/enemy_full_shogun" };
 
         enum Modal { None, Fight, Shrine, Smith, Merchant, Treasure, Rest, Event, RegionClear, Herbalist, Knocked, Camp, Tavern, Dev, Onsen, Dojo, Gamble, Clan, Hunter, Hunt, Watch, Grove, Custom }

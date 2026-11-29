@@ -38,6 +38,39 @@ namespace BladePath
 
         void Start() { nextAttackAt = Time.time + 2.2f; }
 
+        // ---------------- чтение ударов игрока (2026-11-29, владелец: пункт 2) и характер врагов (пункт 3) ----------------
+        // A1: быстрые удары (рез, укол) враг читает хуже, медленные (сверху, снизу, по ногам, в прыжке, натиск) — лучше;
+        // A2: один и тот же удар трижды подряд — четвёртый встречает блоком почти наверняка;
+        // A3: два быстрых подряд сбивают темп — следующий медленный читается хуже обычного.
+        readonly AttackType[] seen = new AttackType[3]; int seenN; float lastQuickAt = -9f; int quickRun;
+        float noReactUntil;             // окно после рывка кицунэ и серии разбойника: враг не успевает закрыться
+        int hitsTaken; int hitsRound = -1;   // Кровавый они: злее с каждым попаданием (за раунд)
+        float lastOwnHitAt = -9f;       // когда враг сам последний раз попал (асигару: промах сверху — клинок в земле)
+        int heavySwing = -1; float heavyStart;
+        AttackType playerLast = AttackType.Slash; bool playerLastSet;
+        static bool Quick(AttackType t) { return t == AttackType.Slash || t == AttackType.SlashBack || t == AttackType.Thrust; }
+        static string Who { get { return Ladder.Current.name; } }
+        static bool Is(string n) { return Ladder.Current.name == n; }
+
+        /// <summary>Доля шанса заметить замах игрока: по типу удара, по повтору и по темпу (A1–A3) и по характеру врага.</summary>
+        float ReadMul(AttackType t)
+        {
+            bool q = Quick(t);
+            float m = q ? 0.65f : 1.25f;                                                // A1
+            int same = 0; for (int i = 0; i < seenN; i++) if (seen[i] == t) same++;
+            if (seenN >= 3 && same >= 3) return 3f;                                     // A2: тот же удар в четвёртый раз — почти наверняка блок
+            if (!q && quickRun >= 2 && Time.time - lastQuickAt < 1.6f) m *= 0.5f;      // A3: после двух быстрых медленный — окно
+            if (Is("КРОВАВЫЙ ОНИ")) m *= Mathf.Max(0.5f, 1f - 0.07f * hitsTaken);      // Б3: злой они раскрывается
+            if (Is("ПРОКЛЯТЫЙ СЁГУН") && Phase == 1) m *= 1.4f;                         // Б4: первая фаза — стойкая защита
+            return m;
+        }
+        void NoteSwing(AttackType t)
+        {
+            seen[0] = seen[1]; seen[1] = seen[2]; seen[2] = t; seenN = Mathf.Min(3, seenN + 1);
+            if (Quick(t)) { quickRun = Time.time - lastQuickAt < 1.6f ? quickRun + 1 : 1; lastQuickAt = Time.time; }
+            playerLast = t; playerLastSet = true;
+        }
+
         // ---------------- фирменные приёмы врагов «Пути» ----------------
         // Тень клана — уходит в дым и возникает за спиной; Кровавый они — бьёт по земле (волна, перепрыгнуть);
         // Проклятый сёгун — три фазы по меткам жизни: 2-я — залпы шаров духа, 3-я — ещё и уход в дым, быстрее и злее
@@ -53,7 +86,7 @@ namespace BladePath
             Vector3 back = target.transform.position - target.transform.forward * 0.95f;
             self.Teleport(back);
             if (Juice.Instance != null) Juice.Instance.SmokeVanish(self.transform.position);
-            nextAttackAt = Time.time + Random.Range(0.18f, 0.32f);   // удар почти сразу — успей развернуться и закрыться
+            nextAttackAt = Time.time + Random.Range(0.38f, 0.5f);   // Б2: из дыма Тень всегда бьёт со спины — чуть дольше, чтобы успеть развернуться (можно предугадать)
             blockUntil = 0f;
             return true;
         }
@@ -103,6 +136,7 @@ namespace BladePath
                 float held = Time.time - chargeStart;
                 // копил навстречу игроку: он отпустил — отпускаем сразу же (встреча духа)
                 if (answering && lv >= 0 && target != null && !cs.IsCharging(target)) { answering = false; cs.Release(self, AttackType.Overhead); return true; }
+                if (Is("ЯМАБУСИ") && !answering && dist < 1.5f && held > 0.3f) { cs.Cancel(self); if (DuelManager.Instance != null) DuelManager.Instance.Announce("НАКОПЛЕНИЕ СБИТО", new Color(0.7f, 0.85f, 1f)); chargeAt = Time.time + 4f; return false; }   // Б6: сближение сбивает накопление ямабуси
                 if (lv >= chargeGoal || (chargeEarly && lv >= 0 && dist < 1.3f) || (lv >= 0 && held > 3.0f)) { answering = false; cs.Release(self, AttackType.Overhead); }
                 else if (held > 3.4f) { answering = false; cs.Cancel(self); }
                 return true;
@@ -110,7 +144,7 @@ namespace BladePath
             // заряд есть не у всех и не всегда: слабые — только сильным противником на карте, остальные — по силе и уровню
             bool strongNode = Campaign.InFight && (Campaign.FightType == NodeType.Elite || Campaign.FightType == NodeType.Boss);
             // мастер (и автобой игрока со «воина») копит на любой ступени — раньше слабые ступени не копили до 4-го уровня
-            bool can = StageIdx >= 2 || (StageIdx == 1 && Level >= 1) || strongNode || Level >= 3 || Diff >= 2 || (autoPlayer && Diff >= 1);
+            bool can = StageIdx >= 2 || (StageIdx == 1 && Level >= 1) || strongNode || Level >= 3 || Diff >= 2 || (autoPlayer && Diff >= 1) || Is("ЯМАБУСИ");   // Б6: ямабуси копит всегда
             if (!can || busy || self.Ki < ChargeSystem.KiCost[0]) return false;
             // игрок копит — иногда копим навстречу (кто сильнее, тот и пробьёт)
             if (target != null && cs.IsCharging(target))
@@ -144,7 +178,7 @@ namespace BladePath
                 return false;
             }
             spaceUntil = -1f;
-            if (Random.value > 0.05f + 0.01f * Level) return false;
+            if (Random.value > (Is("ЯМАБУСИ") ? 0.2f : 0.05f + 0.01f * Level)) return false;
             chargeAt = Time.time + Random.Range(6f, 10f) - Level * 0.6f;
             int goal = StageIdx == 2 ? (Random.value < 0.25f ? 3 : Random.value < 0.6f ? 2 : 1) : (StageIdx == 3 && Phase >= 3 ? 3 : StageIdx == 3 ? 2 : Random.Range(0, 2));   // ярость (IV) — они иногда, сёгун в 3-й фазе всегда
             if (Diff >= 2 || autoPlayer) { float gr = Random.value; goal = Mathf.Max(goal, gr < 0.4f ? 3 : gr < 0.75f ? 2 : 1); }   // мастер и автобой доходят и до ярости (IV)
@@ -161,8 +195,13 @@ namespace BladePath
         void OnDamaged(FighterController victim, float dmg)
         {
             // попал — дожимает серией; пропустил — чаще уходит в блок/отступление
+            if (victim == target) lastOwnHitAt = Time.time;
+            int rnd = DuelManager.Instance != null ? DuelManager.Instance.Round : 0;
+            if (rnd != hitsRound) { hitsRound = rnd; hitsTaken = 0; }
+            if (victim == self) hitsTaken++;
             if (victim == target && Random.value < 0.55f + 0.1f * Level) nextAttackAt = Time.time + Random.Range(0.18f, 0.35f);
-            if (victim == self && Random.value < 0.4f) retreatUntil = Time.time + 0.6f;
+            // Б3: они от боли не отступает, а злится; остальные после пропущенного удара чаще отходят
+            if (victim == self && !Is("КРОВАВЫЙ ОНИ") && Random.value < 0.4f) retreatUntil = Time.time + 0.6f;
         }
 
         /// <summary>0 — ученик, 1 — воин, 2 — мастер. Хранится между запусками.</summary>
@@ -191,7 +230,8 @@ namespace BladePath
             if (DuelManager.Instance != null && DuelManager.Instance.Round == 1 && lastPhase > 1 && Phase == 1) lastPhase = 1;   // новый матч
 
             float agg = Mathf.Clamp01(aggression - 0.2f + 0.2f * Diff + 0.12f * Mathf.Max(0, Level) + Ladder.Current.aggr
-                + (!sideFighter && DuelManager.Instance != null && DuelManager.Instance.EnemyEnraged ? 0.25f : 0f));   // ярость на последней трети здоровья
+                + (!sideFighter && DuelManager.Instance != null && DuelManager.Instance.EnemyEnraged ? 0.25f : 0f)   // ярость на последней трети здоровья
+                + (Is("КРОВАВЫЙ ОНИ") ? Mathf.Min(0.4f, 0.08f * hitsTaken) : 0f)); // Б3: каждое попадание по они — злее
             Vector3 to = target.transform.position - self.transform.position; to.y = 0f;
             float dist = to.magnitude;
             Vector3 dir = dist > 1e-3f ? to / dist : Vector3.right;
@@ -257,7 +297,7 @@ namespace BladePath
                     if (ready && (self.weapon.Phase == SwingPhase.Recovery || self.weapon.Phase == SwingPhase.Idle))
                     {
                         AttackType t = stringLast == AttackType.Slash ? AttackType.SlashBack : stringLast == AttackType.SlashBack ? AttackType.Slash : StringNext[Random.Range(0, StringNext.Length)];
-                        if (last && Random.value < 0.4f) t = Random.value < 0.5f ? AttackType.Overhead : AttackType.Thrust;   // тяжёлый финал
+                        if (last && Random.value < 0.4f && !Is("ЛЕСНОЙ РАЗБОЙНИК")) t = Random.value < 0.5f ? AttackType.Overhead : AttackType.Thrust;   // тяжёлый финал (у разбойника — только быстрые)
                         if (dist > 1.4f) self.SetMoveVector(new Vector2(dir.x, dir.z));   // догоняет отступающего
                         if (self.Chain(t))
                         {
@@ -284,17 +324,23 @@ namespace BladePath
             if (pw != null && pw.Phase == SwingPhase.Windup && pw.SwingId != lastSeenSwing && dist < 1.8f && !busy)
             {
                 lastSeenSwing = pw.SwingId;
+                AttackType pt = pw.CurrentProfile != null ? pw.CurrentProfile.type : AttackType.Slash;
+                float read = ReadMul(pt);
+                NoteSwing(pt);
+                if (Time.time < noReactUntil) read = 0f;   // окно (после рывка кицунэ, после серии разбойника)
                 float r = Random.value;
+                bool hermit = Is("ОТШЕЛЬНИК");
+                if (hermit) { r = Random.value * 0.9f; read = 1f; }   // Б10: отшельник отвечает как попало — не угадать
                 // Тень (и сёгун в 3-й фазе): вместо блока — в дым и за спину
                 if (canVanish && Random.value < 0.3f + 0.08f * Level && TryVanish(dir)) return;
-                if (r < 0.32f + 0.1f * Level)
+                if (r < Mathf.Min(0.95f, (0.32f + 0.1f * Level) * read))
                 {
                     // мастер ставит блок в последний миг — это парирование
                     if (Level >= 2 && Random.value < 0.35f + 0.1f * Level) parrySwing = pw.SwingId;
                     else blockUntil = Time.time + Random.Range(0.45f, 0.75f);
                 }
                 // рывок прочь — реже (два ИИ вечно уходили друг от друга рывками и кружили); мастер отвечает встречным уколом
-                else if (r < 0.32f + 0.1f * Level + 0.12f + Ladder.Current.dashBias && Time.time > dashAt) { self.Dash(XZ(-dir + side * strafeDir)); dashAt = Time.time + 2.2f; }
+                else if (r < Mathf.Min(0.95f, (0.32f + 0.1f * Level) * read) + 0.12f + Ladder.Current.dashBias && Time.time > dashAt && Time.time >= noReactUntil) { self.Dash(XZ(-dir + side * strafeDir)); dashAt = Time.time + 2.2f; }
                 else if (Level >= 2 && dist < 1.4f && Random.value < 0.5f && self.Attack(AttackType.Thrust)) { nextAttackAt = Time.time + 0.6f; return; }
             }
             if (pw != null && parrySwing == pw.SwingId && pw.Phase == SwingPhase.Strike) { parrySwing = -1; blockUntil = Time.time + 0.35f; }
@@ -315,7 +361,7 @@ namespace BladePath
             }
 
             Vector3 mv = Vector3.zero;
-            const float want = 1.15f;
+            float want = !plain && Is("ЯМАБУСИ") && !self.KiFull ? 2.4f : 1.15f;   // Б6: ямабуси держит дистанцию, пока копит дух
             if (Time.time < retreatUntil) mv = -dir * 0.9f + side * strafeDir * 0.3f;
             else if (!busy)
             {
@@ -378,11 +424,39 @@ namespace BladePath
 
             // мастер, отбив удар, сразу отвечает (раньше стоял в блоке до конца таймера и не нападал)
             if (Level >= 2 && pw != null && pw.Phase == SwingPhase.Recovery && Time.time < blockUntil && dist < 1.4f) blockUntil = 0f;
+            // Б9: алый самурай — каждый удар в его блок встречает ответным ударом (бить по блоку бесполезно — жди его атаку)
+            if (!plain && Is("АЛЫЙ САМУРАЙ") && pw != null && pw.Phase == SwingPhase.Recovery && Time.time < blockUntil && dist < 1.6f && !busy)
+            {
+                blockUntil = 0f;
+                if (self.Attack(Random.value < 0.6f ? AttackType.Thrust : AttackType.Slash)) { nextAttackAt = Time.time + 0.8f; return; }
+            }
+            // Б7: асигару — промахнулся ударом сверху: клинок в земле, долго поднимает (окно)
+            if (!plain && Is("АСИГАРУ-ДЕЗЕРТИР") && self.weapon != null)
+            {
+                bool heavy = self.weapon.CurrentProfile != null && self.weapon.CurrentProfile.type == AttackType.Overhead;
+                if (heavy && self.weapon.SwingId != heavySwing) { heavySwing = self.weapon.SwingId; heavyStart = Time.time; }
+                if (heavy && heavySwing == self.weapon.SwingId && self.weapon.Phase == SwingPhase.Recovery && lastOwnHitAt < heavyStart)
+                {
+                    heavySwing = -2;
+                    self.weapon.Down(1.1f); self.Stun(0.9f); nextAttackAt = Time.time + 1.4f; blockUntil = 0f; noReactUntil = Time.time + 1.1f;
+                    if (DuelManager.Instance != null) DuelManager.Instance.Announce("КЛИНОК В ЗЕМЛЕ", new Color(0.95f, 0.85f, 0.55f));
+                }
+            }
+            // Б8: кицунэ — рывком в сторону и удар с фланга; сразу после рывка — окно (не успевает закрыться)
+            if (!plain && Is("МАСКА КИЦУНЭ") && !busy && dist < 2.0f && dist > 0.9f && Time.time > dashAt && Time.time >= nextAttackAt - 0.3f && Random.value < 0.04f)
+            {
+                self.Dash(XZ(side * strafeDir + dir * 0.35f)); dashAt = Time.time + 2.4f;
+                nextAttackAt = Time.time + 0.35f; noReactUntil = Time.time + 0.45f; blockUntil = 0f;
+                return;
+            }
             if (!busy && Time.time >= nextAttackAt && Time.time >= blockUntil && dist < 1.35f)
             {
                 bool quick = Time.time - nextAttackAt < 0.4f && DuelManager.Instance != null && DuelManager.Instance.Combo(self) > 0 && DuelManager.Instance.ComboAge(self) < 1.2f;
                 AttackType t = quick ? Followups[Random.Range(0, Followups.Length)] : Pool[Random.Range(0, Pool.Length)];
                 if (!quick && !plain && Random.value < Ladder.Current.heavyBias) t = AttackType.Overhead;   // Они любит рубить сверху
+                if (!quick && !plain && Is("ПРОКЛЯТЫЙ СЁГУН") && Phase == 2 && Random.value < 0.6f) t = AttackType.Overhead;   // Б4: вторая фаза — тяжёлые сверху
+                if (!quick && !plain && Is("СТАРШИЙ УЧЕНИК") && playerLastSet && Random.value < 0.7f) t = playerLast;           // Б10: ученик повторяет твой удар
+                if (!quick && !plain && Is("ЛЕСНОЙ РАЗБОЙНИК")) t = Random.value < 0.5f ? AttackType.Slash : AttackType.SlashBack; // Б5: серия быстрых резов
                 // из стойки — её удары (по стойке их можно прочитать заранее)
                 int stc = self.weapon != null ? self.weapon.stance : 0;
                 if (!quick && stc == 1 && Random.value < 0.75f) t = Random.value < 0.6f ? AttackType.Overhead : AttackType.Slash;
@@ -402,9 +476,16 @@ namespace BladePath
                     if (self.weapon != null && Random.value < 0.65f) { self.weapon.stance = 0; stanceAt = Time.time + Random.Range(2f, 5f); }   // после удара — обычно назад в тюдан
                     nextAttackAt = Time.time + Mathf.Lerp(1.9f, 0.5f, agg) + Random.Range(0f, 0.45f);   // было 2,4…0,8 + 0,7: бил редко
                     // серия: с уровня «воин», не после опасной атаки и не шаром
-                    if (!peril && !quick && Level >= 1 && t != AttackType.Energy && Random.value < 0.18f + 0.08f * Level)
+                    bool bandit = !plain && !peril && Is("ЛЕСНОЙ РАЗБОЙНИК");
+                    bool shogun3 = !plain && Is("ПРОКЛЯТЫЙ СЁГУН") && Phase >= 3;
+                    if (bandit)
+                    {   // Б5: разбойник — всегда серия из трёх быстрых, после неё полсекунды открыт
+                        stringLeft = 2; stringLast = t; stringDelay = false; stringPauseUntil = 0f; self.InString = true;
+                        noReactUntil = Time.time + 1.6f;   // серия ~1,1 с + окно 0,5 с
+                    }
+                    else if (!peril && !quick && t != AttackType.Energy && (shogun3 ? Random.value < 0.6f : Level >= 1 && Random.value < 0.18f + 0.08f * Level))
                     {
-                        stringLeft = 1 + Random.Range(0, Level >= 2 ? 3 : 2);
+                        stringLeft = 1 + Random.Range(0, Level >= 2 || shogun3 ? 3 : 2);   // Б4: третья фаза сёгуна — быстрые серии
                         stringLast = t; stringDelay = Level >= 3 && Random.value < 0.35f; stringPauseUntil = 0f; self.InString = true;
                     }
                     else if (!peril && !quick && t != AttackType.Energy && (StageIdx == 1 ? Level >= 1 && Random.value < 0.25f : Level >= 2 && Random.value < 0.08f * (Level - 1))) feintSwing = self.weapon.SwingId;   // Тень — мастер финтов
