@@ -198,12 +198,7 @@ namespace BladePath
                         int f = D.owned.Contains(i) ? 0 : D.enemyOwned.Contains(i) ? 4 : 7;
                         GUI.DrawTextureWithTexCoords(new Rect(r.x + w * 0.02f, r.y - h * 0.12f, w * 0.26f, h * 0.5f), flags, Cell(f, 4, 2));
                     }
-                    if (o.kind == 3)
-                    {
-                        Rect lr = new Rect(p.x - 40f, r.yMax - 4f, 80f, 14f);
-                        UiKit.Rect(lr, new Color(0.08f, 0.03f, 0.02f, 0.75f));
-                        UiKit.Text(lr, Size(NeutN(i)), 9.5f, new Color(1f, 0.7f, 0.55f));
-                    }
+                    // численность отряда («несколько», «стая», «толпа»…) на карте не пишем — она в карточке точки (владелец 30.11)
                 }
                 if (input && GUI.Button(r, GUIContent.none, GUIStyle.none))
                 {
