@@ -402,35 +402,34 @@ namespace BladePath
                     // Intro opponent caption: size the backing to ALL caption rows,
                     // not to the old narrow brush stroke. Keep symmetric inner padding
                     // so even long path/opponent titles remain inside the dark panel.
+                    // Подпись врага на ленте hud_banner (владелец 29.11: «уродство» — строки лезли на золотые кромки ленты: тёмное поле
+                    // картинки — лишь строки 85…175 из 248, а лента растягивалась целиком). Теперь кромки — в своём масштабе, тянется только
+                    // тёмная середина, ровно под все строки; строки — по центру поля с равными отступами.
                     int mk = duel.MaxMarks(duel.enemy);
-                    float captionH = mk > 1 ? 118f : 94f;
-                    Rect captionPanel = new Rect(cx - 390f, 300f, 780f, captionH);
-                    // подложка — та же тёмная плашка с золотом, что у объявлений боя и заголовка трактира
-                    Texture2D capBan = UiKit.Tex("UI/Kit/hud_banner");
                     string capTitle = "ПУТЬ " + (Ladder.Index + 1) + " / " + Ladder.Count
                         + (Profile.Cycle > 0 ? "  ·  КРУГ " + (Profile.Cycle + 1) : "") + "  ·  " + Ladder.Current.name;
-                    if (capBan != null)
-                    {
-                        // ширина — по длине названия: текст в тёмной середине (~60% ленты), рваные концы не раздуты
-                        // и правый конец не упирается в картинку врага справа
-                        float capW = Mathf.Clamp(capTitle.Length * 20f * 0.67f / 0.6f + 40f, 560f, 880f);
-                        Rect cb = new Rect(cx - capW * 0.5f, captionPanel.y - 14f, capW, captionPanel.height + 28f);
-                        UiKit.Slice(cb, capBan, cb.height / capBan.height, 0.2f, 0.08f, 0.5f, 0f, new Color(1f, 1f, 1f, 0.95f * ta));
-                    }
-                    else UiKit.Rect(captionPanel, new Color(0.025f, 0.018f, 0.02f, 0.72f * ta));
-                    Rect captionTitle = new Rect(cx - 365f, 308f, 730f, 34f);
-                    UiKit.Text(captionTitle, capTitle, 20f, new Color(Gold.r, Gold.g, Gold.b, ta));
-                    UiKit.Text(new Rect(cx - 365f, 338f, 730f, 24f), Ladder.Current.title, 15f,
-                        new Color(0.9f, 0.88f, 0.82f, ta));
-                    if (mk > 1) UiKit.Text(new Rect(cx - 400f, 362f, 800f, 24f), "ЖИЗНЕЙ: " + mk + " — СЛОМИ И ДОБЕЙ " + mk + " РАЗА", 15f, new Color(1f, 0.45f, 0.3f, ta * 0.95f));
-                    // время суток и погода матча — строкой под титулом
+                    string wt = null;
                     Weather wz = Weather.Instance;
                     if (wz != null)
                     {
                         bool sak = Weather.LeafMode == 2;
-                        string wt = wz.Raining ? "НОЧЬ · ЛИВЕНЬ" : wz.Snowing ? (wz.HeavySnow ? "НОЧЬ · СНЕГОПАД" : "НОЧЬ · ПЕРВЫЙ СНЕГ") : wz.Foggy ? "НОЧЬ · ТУМАН" : wz.Dawn ? (sak ? "РАССВЕТ · ЦВЕТЁТ САКУРА" : "РАССВЕТ В ТУМАНЕ") : wz.Dusk ? (sak ? "ЗАКАТ · ЦВЕТЁТ САКУРА" : "ЗАКАТ") : wz.Daytime ? (sak ? "ВЕСНА · ЦВЕТЁТ САКУРА" : "СОЛНЕЧНЫЙ ДЕНЬ") : wz.BloodMoon ? "НОЧЬ · КРОВАВАЯ ЛУНА" : "ЯСНАЯ НОЧЬ";
-                        UiKit.Text(new Rect(cx - 400f, mk > 1 ? 386f : 362f, 800f, 22f), wt, 13f, new Color(0.8f, 0.82f, 0.86f, ta * 0.8f));
+                        wt = wz.Raining ? "НОЧЬ · ЛИВЕНЬ" : wz.Snowing ? (wz.HeavySnow ? "НОЧЬ · СНЕГОПАД" : "НОЧЬ · ПЕРВЫЙ СНЕГ") : wz.Foggy ? "НОЧЬ · ТУМАН" : wz.Dawn ? (sak ? "РАССВЕТ · ЦВЕТЁТ САКУРА" : "РАССВЕТ В ТУМАНЕ") : wz.Dusk ? (sak ? "ЗАКАТ · ЦВЕТЁТ САКУРА" : "ЗАКАТ") : wz.Daytime ? (sak ? "ВЕСНА · ЦВЕТЁТ САКУРА" : "СОЛНЕЧНЫЙ ДЕНЬ") : wz.BloodMoon ? "НОЧЬ · КРОВАВАЯ ЛУНА" : "ЯСНАЯ НОЧЬ";
                     }
+                    const float RowTitle = 30f, Row = 23f, Pad = 12f;
+                    float fieldH = RowTitle + Row + (mk > 1 ? Row : 0f) + (wt != null ? Row : 0f) + Pad * 2f;
+                    Texture2D capBan = UiKit.Tex("UI/Kit/hud_banner");
+                    float bk = 0.55f;                                     // масштаб кромок ленты
+                    float edge = capBan != null ? 0.34f * capBan.height * bk : 0f;
+                    float capW = Mathf.Clamp(capTitle.Length * 11.5f + 260f, 600f, 900f);
+                    Rect cb = new Rect(cx - capW * 0.5f, 286f, capW, fieldH + edge * 2f);
+                    if (capBan != null) UiKit.Slice(cb, capBan, bk, 0.2f, 0.08f, 0.34f, 0f, new Color(1f, 1f, 1f, 0.95f * ta));
+                    else UiKit.Rect(cb, new Color(0.025f, 0.018f, 0.02f, 0.72f * ta));
+                    float tx = cx - capW * 0.5f + capW * 0.17f, tw = capW * 0.66f;   // текст — в тёмной середине, не на рваных концах
+                    float ty = cb.y + edge + Pad + 7f;   // +7: тёмное поле картинки кончается ниже нижнего края верхней кромки (строки 85…175, а кромки режутся по 0,34) — по замеру середины поля
+                    UiKit.Text(new Rect(tx, ty, tw, RowTitle), capTitle, 20f, new Color(Gold.r, Gold.g, Gold.b, ta)); ty += RowTitle;
+                    UiKit.Text(new Rect(tx, ty, tw, Row), Ladder.Current.title, 15f, new Color(0.9f, 0.88f, 0.82f, ta)); ty += Row;
+                    if (mk > 1) { UiKit.Text(new Rect(tx, ty, tw, Row), "ЖИЗНЕЙ: " + mk + " — СЛОМИ И ДОБЕЙ " + mk + " РАЗА", 15f, new Color(1f, 0.45f, 0.3f, ta * 0.95f)); ty += Row; }
+                    if (wt != null) UiKit.Text(new Rect(tx, ty, tw, Row), wt, 13f, new Color(0.8f, 0.82f, 0.86f, ta * 0.8f));
                 }
                 float t = duel.StateTime / duel.IntroLength;
                 // первая половина: номер раунда тушью (壱 弐 参) в багровом круге энсо; вторая — 始 («начало») кистью за «БОЙ!»

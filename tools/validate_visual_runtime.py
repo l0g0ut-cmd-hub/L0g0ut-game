@@ -77,9 +77,9 @@ assert "alpha * 0.72f" in ui_code, "Brush numeral shadow must stay visible"
 assert (ROOT / "Assets/_Project/Resources/UI/brush_digits_white.png").is_file()
 # Round-intro journey/opponent caption must be fully backed, with symmetric
 # padding for the longest title, not a narrow decorative brush strip.
-assert "Rect captionPanel = new Rect(cx - 390f, 300f, 780f, captionH);" in hud_code
-assert "float captionH = mk > 1 ? 118f : 94f;" in hud_code
-assert "Rect captionTitle = new Rect(cx - 365f, 308f, 730f, 34f);" in hud_code
+# 29.11: band edges keep their scale and only the dark middle stretches to fit every row
+assert "UiKit.Slice(cb, capBan, bk, 0.2f, 0.08f, 0.34f, 0f," in hud_code
+assert "float fieldH = RowTitle + Row + (mk > 1 ? Row : 0f) + (wt != null ? Row : 0f) + Pad * 2f;" in hud_code
 assert 'UiKit.Tex("UI/Kit/hud_banner")' in hud_code
 assert 'DrawBrush("UI/brush_stroke", new Vector2(cx, 318f)' not in hud_code
 # BP-051: the difficulty glow is an ornamental alpha shape generated once.

@@ -461,6 +461,9 @@ namespace BladePath
             return true;
         }
 
+        /// <summary>Непрозрачность струи по высоте (0 — верх, 1 — низ): нижние 40 % плавно тают, без резкого обрыва.</summary>
+        static float FallFade(float v) { float u = Mathf.Clamp01((1f - v) / 0.4f); return u * u * (3f - 2f * u); }
+
         static bool DrawTerrainFall(MapEffect e, Rect r, float t, out Vector2 impact)
         {
             Vector2 lip = new Vector2(r.center.x, r.y);
@@ -481,8 +484,15 @@ namespace BladePath
                 Matrix4x4 matrix = GUI.matrix;
                 Color color = GUI.color;
                 GUI.matrix = matrix * Matrix4x4.TRS(lip, rotation, Vector3.one);
-                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(e.alpha));
-                GUI.DrawTextureWithTexCoords(new Rect(-r.width * 0.5f, 0f, r.width, r.height), atlas, uv);
+                // низ струи тает (владелец 29.11: без резкого прямого обрыва) — 12 полос, нижние 40 % плавно уходят в прозрачность
+                const int Strips = 12;
+                for (int i = 0; i < Strips; i++)
+                {
+                    float v0 = i / (float)Strips, v1 = (i + 1) / (float)Strips;
+                    GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(e.alpha) * FallFade((v0 + v1) * 0.5f));
+                    GUI.DrawTextureWithTexCoords(new Rect(-r.width * 0.5f, r.height * v0, r.width, r.height * (v1 - v0) + 0.5f), atlas,
+                        new Rect(uv.x, uv.yMax - v1 * uv.height, uv.width, (v1 - v0) * uv.height));
+                }
                 GUI.color = color;
                 GUI.matrix = matrix;
                 return true;
@@ -500,6 +510,7 @@ namespace BladePath
                 strip.m13 = r.y + i * height;
                 strip.m01 = (offsets[i + 1] - offsets[i]) * r.width / height;
                 GUI.matrix = saved * strip;
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(e.alpha) * FallFade((i + 0.5f) / bands));
                 Rect source = new Rect(uv.x, uv.yMax - (i + 1) * uv.height / bands,
                     uv.width, uv.height / bands);
                 GUI.DrawTextureWithTexCoords(new Rect(0f, 0f, r.width, height), atlas, source);
@@ -656,15 +667,22 @@ namespace BladePath
             }
             if (HiFx && k.StartsWith("fall_"))
             {
+                // водопады заметнее (владелец 29.11): струя ярче (×1,6) и плотнее — второй слой того же листа со сдвигом
+                // на полцикла (струи не совпадают, вода «гуще»); пена у подножия ярче и шире
                 Vector2 impact;
-                if (DrawTerrainFall(e, r, t, out impact))
+                float a0 = e.alpha;
+                e.alpha = Mathf.Clamp01(a0 * 1.6f);
+                bool ok = DrawTerrainFall(e, r, t, out impact);
+                if (ok) { e.alpha = Mathf.Clamp01(a0 * 0.85f); DrawTerrainFall(e, r, t + 1.2f, out impact); }
+                e.alpha = a0;
+                if (ok)
                 {
                     if (e.foot != 0)
                     {
-                        float fw = Mathf.Min(r.width * 0.83f, r.height * 1.15f);
+                        float fw = Mathf.Min(r.width * 0.83f, r.height * 1.15f) * 1.5f;
                         float fh = fw * 0.45f;
                         AtlasAt("map_foam", new Rect(impact.x - fw * 0.5f,
-                            impact.y - fh * 0.80f, fw, fh), t, 14f, e.alpha * 0.45f, 0f, false);
+                            impact.y - fh * 0.80f, fw, fh), t, 14f, Mathf.Clamp01(e.alpha * 0.95f), 0f, false);
                     }
                     return;
                 }
