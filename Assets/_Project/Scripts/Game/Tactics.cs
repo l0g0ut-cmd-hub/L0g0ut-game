@@ -622,7 +622,7 @@ namespace BladePath
                 if (!on[m]) continue;
                 Vector2 p = MachinePos(m); float w = R * 2.4f, h = w * 0.9f;
                 float bottom = p.y + h * 0.3f;
-                if (m == 1) { w *= 1.4f; h *= 1.4f; }   // палатка лекаря нарисована общим планом — рядом с баллистой и повозкой казалась карликовой
+                if (m == 1) { w *= 1.8f; h *= 1.8f; p.x -= R * 0.6f; }   // палатка лекаря больше бойца (владелец 29.11: «для карликов»); сдвинута левее, чтобы не задевать первый столбец
                 GUI.DrawTextureWithTexCoords(new Rect(p.x - w * 0.5f, bottom - h, w, h), t, new Rect(m / 3f, 0f, 1f / 3f, 1f));
             }
         }
