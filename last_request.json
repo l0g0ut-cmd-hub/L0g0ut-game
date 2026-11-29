@@ -1,0 +1,71 @@
+{
+ "name": "omens_v1",
+ "model": "@cf/black-forest-labs/flux-1-schnell",
+ "steps": 8,
+ "style": "Dark fantasy game UI icon in the painted style of Heroes of Might and Magic III, feudal Japan setting, single object centered, ornate hand-painted detail, rich gilded metal and lacquer, dramatic rim light, isolated on a pure flat black background, no text, no letters, no frame, no border, no watermark.",
+ "items": [
+  {
+   "file": "luck",
+   "prompt": "a lucky golden horseshoe with iron nails, opening upward, glowing warm gold, small sparkles",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "morale",
+   "prompt": "a pair of spread golden feathered wings joined by a small round gold emblem, glowing, heroic",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "badluck",
+   "prompt": "a broken rusty iron horseshoe snapped in two pieces, cracked, dark red glow from the crack, ominous",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "routed",
+   "prompt": "a torn crimson samurai war banner drooping limply from a snapped wooden pole, frayed cloth, defeat",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "cover",
+   "prompt": "a sturdy wooden pavise shield with iron rivets with arrows stuck in it",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "flank",
+   "prompt": "a katana slashing sideways with a bright motion arc, golden steel, attack from the side",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  },
+  {
+   "file": "rear",
+   "prompt": "a tanto dagger striking downward into the back, red glint, ambush from behind",
+   "seeds": [
+    11,
+    22,
+    33
+   ]
+  }
+ ]
+}
