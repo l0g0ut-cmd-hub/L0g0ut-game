@@ -313,10 +313,10 @@ namespace BladePath
         {
             if (sel < 0 || sel >= Objs.Length) { win = Win.None; return; }
             Obj o = Objs[sel];
-            Rect r = new Rect(W * 0.5f - 260f, 130f, 520f, 280f);
+            Rect r = new Rect(W * 0.5f - 300f, 125f, 600f, 290f);   // три кнопки по 170 с равными промежутками
             UiKit.Rect(r, new Color(0.08f, 0.04f, 0.02f, 0.97f));
             Texture2D pt = UiKit.Tex("UI/editor_panel"); if (pt != null) UiKit.Slice(r, pt, 0.36f, 0.15f, 0f, 0.075f, 0f, Color.white);
-            Rect pic = new Rect(r.x + 24f, r.y + 50f, 170f, 136f);
+            Rect pic = new Rect(r.x + 28f, r.y + 52f, 190f, 152f);
             string title = "", text = ""; Texture2D t = null; Rect uv = new Rect();
             Texture2D mines = UiKit.Tex("UI/H3/mines");
             switch (o.kind)
@@ -329,17 +329,21 @@ namespace BladePath
                 case 6: { int g = ArtGuard(sel); title = General.Arts[o.cell].name.ToUpper(); text = "Артефакт на земле. Охрана: " + Tactics.FoeName(ArtGuardFoe[g]).ToLower() + ", " + Size(ArtGuardN[g]) + ". " + General.ArtText(o.cell) + "."; t = UiKit.Tex("UI/artifacts"); uv = Cell(o.cell, 4, 4); break; }
                 case 5: { int got = 0; for (int b = 0; b < 3; b++) if ((D.obelisks & (1 << b)) != 0) got++; title = "ОБЕЛИСК"; text = "Знаки на камне — часть древней карты. Открыто обелисков: " + got + " из 3."; t = UiKit.Tex("UI/MapObjects/objects_dark_0"); uv = Cell(9, 5, 4); break; }
             }
-            if (t != null) GUI.DrawTextureWithTexCoords(pic, t, uv);
-            UiKit.Text(new Rect(r.x + 20f, r.y + 14f, r.width - 40f, 26f), title, 17f, Gold);
-            UiKit.Text(new Rect(pic.xMax + 16f, r.y + 54f, r.xMax - pic.xMax - 36f, 130f), text, 12f, Ink, TextAnchor.UpperLeft);
+            // окно объекта (владелец 29.11: «уродство»): картинка — в тёмном гнезде с отступом от краёв ячейки (снизу просвечивал
+            // соседний ряд атласа), текст крупнее и по центру высоты своей колонки, кнопки одной ширины по краям окна
+            UiKit.Rect(new Rect(pic.x - 4f, pic.y - 4f, pic.width + 8f, pic.height + 8f), new Color(0.04f, 0.02f, 0.01f, 0.55f));
+            if (t != null) GUI.DrawTextureWithTexCoords(pic, t, new Rect(uv.x + uv.width * 0.02f, uv.y + uv.height * 0.05f, uv.width * 0.96f, uv.height * 0.92f));
+            UiKit.Text(new Rect(r.x + 20f, r.y + 12f, r.width - 40f, 28f), title, 17f, Gold);
+            Rect textR = new Rect(pic.xMax + 18f, pic.y, r.xMax - pic.xMax - 40f, pic.height);
+            UiKit.Text(textR, text, 14f, Ink, TextAnchor.MiddleLeft);
             float by = r.yMax - 52f, bx = r.x + 24f;
             switch (o.kind)
             {
                 case 0:
-                    if (!D.owned.Contains(sel) && Btn(new Rect(bx, by, 200f, 36f), "ПОСТАВИТЬ ФЛАГ", true, true)) { D.owned.Add(sel); Save(); UiFx.Play("ui_taiko_heavy", 0.5f); win = Win.None; return; }
+                    if (!D.owned.Contains(sel) && Btn(new Rect(bx, by, 170f, 36f), "ПОСТАВИТЬ ФЛАГ", true, true)) { D.owned.Add(sel); Save(); UiFx.Play("ui_taiko_heavy", 0.5f); win = Win.None; return; }
                     break;
                 case 1:
-                    if (Btn(new Rect(bx, by, 200f, 36f), "ЗАБРАТЬ", true, true))
+                    if (Btn(new Rect(bx, by, 170f, 36f), "ЗАБРАТЬ", true, true))
                     {
                         switch (o.cell) { case 0: Profile.AddGold(600); break; case 1: Estate.D.wood += 10; break; case 2: Estate.D.steel += 6; break; case 3: Estate.D.rice += 20; break; case 4: D.crystal += 4; break; }
                         D.done.Add(sel); Estate.Save(); Save(); UiFx.Play("coins", 0.8f); win = Win.None; return;
@@ -349,9 +353,9 @@ namespace BladePath
                     if (o.cell <= 1)
                     {
                         if (Btn(new Rect(bx, by, 170f, 36f), "1000 МОН", true, true)) { Profile.AddGold(1000); Take(); return; }
-                        if (Btn(new Rect(bx + 180f, by, 170f, 36f), "ОПЫТ 500")) { Exp(500); Take(); return; }
+                        if (Btn(new Rect(bx + 191f, by, 170f, 36f), "ОПЫТ 500")) { Exp(500); Take(); return; }
                     }
-                    else if (Btn(new Rect(bx, by, 200f, 36f), "ОТКРЫТЬ", true, true))
+                    else if (Btn(new Rect(bx, by, 170f, 36f), "ОТКРЫТЬ", true, true))
                     {
                         if (o.cell == 2) { int a = General.RandomArt(); if (General.Give(a)) Note("Артефакт: " + General.Arts[a].name + ". Проклятие забрало 300 мон."); Profile.AddGold(-Mathf.Min(Profile.Gold, 300)); }
                         else if (o.cell == 3) Exp(800);
@@ -365,18 +369,18 @@ namespace BladePath
                     int joinU = JoinUnit(o.cell);
                     if (ours >= theirs * 4)
                     {   // слабые бегут при виде армии
-                        UiKit.Text(new Rect(pic.xMax + 16f, r.y + 160f, r.xMax - pic.xMax - 36f, 40f), "Отряд дрогнул и готов бежать.", 12f, Gold, TextAnchor.UpperLeft);
-                        if (Btn(new Rect(bx + 210f, by, 160f, 36f), "ОТПУСТИТЬ")) { D.done.Add(sel); Save(); win = Win.None; return; }
+                        UiKit.Text(new Rect(pic.xMax + 18f, pic.yMax - 22f, r.xMax - pic.xMax - 40f, 22f), "Отряд дрогнул и готов бежать.", 13f, Gold, TextAnchor.MiddleLeft);
+                        if (Btn(new Rect(bx + 191f, by, 170f, 36f), "ОТПУСТИТЬ")) { D.done.Add(sel); Save(); win = Win.None; return; }
                     }
                     else if (joinU >= 0 && ours >= theirs * 2)
                     {   // люди просятся на службу
                         int cost = n * Estate.Price[joinU];
-                        UiKit.Text(new Rect(pic.xMax + 16f, r.y + 160f, r.xMax - pic.xMax - 36f, 40f), "Просятся на службу за " + cost + " мон.", 12f, Gold, TextAnchor.UpperLeft);
-                        if (Btn(new Rect(bx + 210f, by, 160f, 36f), "ПРИНЯТЬ", Profile.Gold >= cost))
+                        UiKit.Text(new Rect(pic.xMax + 18f, pic.yMax - 22f, r.xMax - pic.xMax - 40f, 22f), "Просятся на службу за " + cost + " мон.", 13f, Gold, TextAnchor.MiddleLeft);
+                        if (Btn(new Rect(bx + 191f, by, 170f, 36f), "ПРИНЯТЬ", Profile.Gold >= cost))
                         { if (Estate.AddTroops(joinU, n)) { Profile.AddGold(-cost); D.done.Add(sel); Save(); Note("К армии примкнули: " + n + "."); } else Note("В армии уже 7 отрядов."); win = Win.None; return; }
                     }
                 }
-                    if (Btn(new Rect(bx, by, 200f, 36f), "СРАЗИТЬСЯ", Estate.D.army.Count > 0, true))
+                    if (Btn(new Rect(bx, by, 170f, 36f), "СРАЗИТЬСЯ", Estate.D.army.Count > 0, true))
                     {
                         int idx = sel; win = Win.None;
                         Tactics.ShowNeutral(NeutFoe[o.cell], NeutN(idx), won =>
@@ -391,9 +395,9 @@ namespace BladePath
                 case 4:
                 {
                     int u = DwellUnit[o.cell];
-                    if (!D.owned.Contains(sel) && Btn(new Rect(bx, by, 200f, 36f), "ПОСТАВИТЬ ФЛАГ", true, true)) { D.owned.Add(sel); Estate.D.pool[u] += Estate.Growth[u]; Estate.Save(); Save(); }
+                    if (!D.owned.Contains(sel) && Btn(new Rect(bx, by, 170f, 36f), "ПОСТАВИТЬ ФЛАГ", true, true)) { D.owned.Add(sel); Estate.D.pool[u] += Estate.Growth[u]; Estate.Save(); Save(); }
                     int n = Mathf.Min(Estate.D.pool[u], Profile.Gold / Mathf.Max(1, Estate.Price[u]));
-                    if (Btn(new Rect(bx + 210f, by, 170f, 36f), "НАНЯТЬ " + n, n > 0)) { Estate.Hire(u, n); Note("Нанято: " + n + " — в армии поместья."); }
+                    if (Btn(new Rect(bx + 191f, by, 170f, 36f), "НАНЯТЬ " + n, n > 0)) { Estate.Hire(u, n); Note("Нанято: " + n + " — в армии поместья."); }
                     break;
                 }
                 case 6:
@@ -410,11 +414,11 @@ namespace BladePath
                     }
                     break;
                 case 5:
-                    if ((D.obelisks & (1 << o.cell)) == 0 && Btn(new Rect(bx, by, 200f, 36f), "ПРОЧЕСТЬ ЗНАКИ", true, true)) { D.obelisks |= 1 << o.cell; Save(); win = Win.Puzzle; return; }
-                    if (Btn(new Rect(bx + 210f, by, 170f, 36f), "КАРТА")) { win = Win.Puzzle; return; }
+                    if ((D.obelisks & (1 << o.cell)) == 0 && Btn(new Rect(bx, by, 170f, 36f), "ПРОЧЕСТЬ ЗНАКИ", true, true)) { D.obelisks |= 1 << o.cell; Save(); win = Win.Puzzle; return; }
+                    if (Btn(new Rect(bx + 191f, by, 170f, 36f), "КАРТА")) { win = Win.Puzzle; return; }
                     break;
             }
-            if (Btn(new Rect(r.xMax - 150f, by, 126f, 36f), "УЙТИ")) win = Win.None;
+            if (Btn(new Rect(r.xMax - 24f - 170f, by, 170f, 36f), "УЙТИ")) win = Win.None;
         }
         static int ArmyPower() { int v = 0; foreach (Estate.ArmySlot a in Estate.D.army) v += a.count * Tactics.OursPower(a.unit); return v; }
         static int JoinUnit(int cell) { switch (cell) { case 0: case 1: return 0; case 2: return 7; case 3: return 5; case 4: return 8; } return -1; }
