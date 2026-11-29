@@ -19,6 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Pillow
+        run: python3 -m pip install -q pillow || true
+
       - name: Workers AI
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

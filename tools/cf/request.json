@@ -1,19 +1,77 @@
 {
- "name": "omens_sheet",
- "model": "@cf/black-forest-labs/flux-1-schnell",
- "steps": 8,
- "style": "",
+ "name": "omens_klein",
+ "model": "@cf/black-forest-labs/flux-2-klein-9b",
+ "multipart": true,
+ "refs": [
+  "refs/style_wings.png",
+  "refs/style_horseshoe.png"
+ ],
+ "width": 1024,
+ "height": 1024,
+ "style": "Draw it in exactly the same art style as the reference images: same hand-painted gilded gold metal, same warm rim light, same level of detail, same dark fantasy feudal Japan mood, same scale and centered composition with empty margin, on a pure flat black background. No text, no letters, no numbers, no frame, no watermark. Subject: ",
  "items": [
   {
-   "file": "sheet",
-   "prompt": "A game UI icon sheet: eight icons arranged in a neat grid of 4 columns and 2 rows, evenly spaced, each icon fully separate with black space around it, all eight painted in exactly the same consistent style by the same artist: dark fantasy feudal Japan, hand-painted, aged gold metal with dark red lacquer accents, same warm rim light, same scale. Top row left to right: 1) a golden horseshoe with open end up, 2) a pair of spread golden feathered wings with a round gold emblem, 3) a golden horseshoe snapped in two halves, 4) a torn dark red banner hanging limp from a broken pole. Bottom row left to right: 5) a round wooden shield with gold rim and two arrows stuck in it, 6) a curved katana with a golden slash arc, 7) a tanto dagger stabbed downward, 8) a glowing paper ofuda talisman with a gold seal. Pure flat black background, no text, no numbers, no letters, no frame, no watermark.",
+   "file": "luck",
+   "prompt": "a golden horseshoe, open end facing up, small sparkles",
    "seeds": [
     1,
-    2,
-    3,
-    4,
-    5,
-    6
+    2
+   ]
+  },
+  {
+   "file": "morale",
+   "prompt": "a pair of spread golden feathered wings joined by a round gold emblem",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "badluck",
+   "prompt": "a golden horseshoe broken into two halves with a jagged crack, dull and tarnished, faint red glow in the crack",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "routed",
+   "prompt": "a torn dark crimson cloth banner hanging limp from a broken gilded pole",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "cover",
+   "prompt": "a round wooden shield with gilded rim and two arrows stuck in it",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "flank",
+   "prompt": "a curved katana with gilded guard and a bright golden slash arc beside it",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "rear",
+   "prompt": "a tanto dagger with gilded guard pointing downward, a red glint on the blade tip",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  {
+   "file": "blessing",
+   "prompt": "a glowing paper ofuda talisman with a gilded seal and soft golden light",
+   "seeds": [
+    1,
+    2
    ]
   }
  ]

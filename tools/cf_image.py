@@ -18,10 +18,23 @@ def env(*names):
 TOKEN = env("CF_API_TOKEN", "CF_API_TOKEN_ALT1", "CF_API_TOKEN_ALT2", "CF_API_TOKEN_ALT3")
 ACC = env("CF_ACCOUNT_ID", "CF_ACCOUNT_ID_ALT1", "CF_ACCOUNT_ID_ALT2")
 
-def run(model, payload):
+def multipart(payload, refs):
+    """FLUX.2: поля формой, образцы — input_image_0…3 (до 512×512)."""
+    b = "----cfimg" + str(int(time.time() * 1000)); parts = []
+    for k, v in payload.items():
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    for i, path in enumerate(refs[:4]):
+        data = open(path, "rb").read()
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="input_image_{i}"; filename="r{i}.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + data + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    return b"".join(parts), "multipart/form-data; boundary=" + b
+
+def run(model, payload, refs=None):
     url = f"https://api.cloudflare.com/client/v4/accounts/{ACC}/ai/run/{model}"
-    req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
-                                 headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    if refs is not None: body, ctype = multipart(payload, refs)
+    else: body, ctype = json.dumps(payload).encode(), "application/json"
+    req = urllib.request.Request(url, data=body, method="POST",
+                                 headers={"Authorization": "Bearer " + TOKEN, "Content-Type": ctype})
     with urllib.request.urlopen(req, timeout=180) as r:
         body = r.read(); ct = r.headers.get("Content-Type", "")
     if "json" in ct:
@@ -48,12 +61,13 @@ def main():
             p = {"prompt": prompt}
             if req.get("use_seed"): p["seed"] = seed   # flux-1-schnell seed не принимает: варианты и так разные
             if "steps" in req: p["steps"] = req["steps"]
-            for extra in ("width", "height", "negative_prompt", "guidance"):
+            for extra in ("width", "height", "negative_prompt", "guidance"):  # steps у klein фиксирован
                 if extra in req: p[extra] = req[extra]
             name = f"{it['file']}_{seed}"
             for attempt in range(3):
                 try:
-                    data = run(model, p)
+                    refs = it.get("refs", req.get("refs")) if req.get("multipart") else None
+                    data = run(model, p, [os.path.join(os.path.dirname(sys.argv[1]), r) for r in refs] if refs is not None else None)
                     try:
                         from PIL import Image
                         Image.open(io.BytesIO(data)).save(os.path.join(out, name + ".png"))
