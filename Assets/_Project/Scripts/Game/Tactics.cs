@@ -151,9 +151,9 @@ namespace BladePath
             public Vector3 facing;
             public int Total { get { return count <= 0 ? 0 : (count - 1) * t.hp + topHp; } }
             public bool Alive { get { return count > 0; } }
-            public int Atk { get { return t.atk + atkB + (curseRounds > 0 ? -4 : 0) + (enemy ? 0 : gAtk + forge); } }
-            public int Def { get { int d = t.def + defB + (enemy ? 0 : gDef + forge); return defending ? Mathf.CeilToInt(d * 1.3f) : d; } }
-            public int Spd { get { return Mathf.Max(1, t.spd + spdB + (enemy ? -windRounds : tower + gSpd)); } }
+            public int Atk { get { return t.atk + atkB + (curseRounds > 0 ? -4 : 0) + (enemy ? 0 : gAtk + forge + (General.Spec == 0 && t.cell == 0 ? 2 : 0)); } }   // особенность «Воевода асигару»
+            public int Def { get { int d = t.def + defB + (enemy ? 0 : gDef + forge + (General.Spec == 5 ? 1 : 0)); return defending ? Mathf.CeilToInt(d * 1.3f) : d; } }   // «Железная стена»
+            public int Spd { get { return Mathf.Max(1, t.spd + spdB + (enemy ? -windRounds : tower + gSpd + (General.Spec == 6 ? 1 : 0))); } }   // «Вихрь»
         }
 
         static readonly List<Stack> stacks = new List<Stack>();
@@ -333,8 +333,10 @@ namespace BladePath
                     Stack ob = At(b.x, b.y);
                     bool blocked = Rock(b.x, b.y) || WallBlocks(s, b.x, b.y) || ob != null && ob != s || !Fits(s, b.x, b.y);
                     if (blocked && !s.t.fly) continue;
-                    dist[b] = d + 1; from[b] = a; q.Enqueue(b);
-                    if (!blocked) reach[b] = d + 1;   // летун пролетает над занятым, но садится только на свободное
+                    int step = !s.t.fly && Marsh(b.x, b.y) ? 2 : 1;   // у пруда — топко: шаг за два (пункт 7)
+                    if (d + step > s.Spd) continue;
+                    dist[b] = d + step; from[b] = a; q.Enqueue(b);
+                    if (!blocked) reach[b] = d + step;   // летун пролетает над занятым, но садится только на свободное
                 }
             }
         }
@@ -447,14 +449,14 @@ namespace BladePath
         {
             fromEstate = false; forge = 0; tower = 0; mapNode = -1; siege = false; siegeDef = false; neutralDone = null;
             region = Mathf.Clamp(reg, 0, 2);
-            stacks.Clear(); queue.Clear(); log.Clear(); texts.Clear(); shots.Clear();
+            stacks.Clear(); queue.Clear(); log.Clear(); texts.Clear(); omens.Clear(); shots.Clear();
             heroLv = Mathf.Max(1, Profile.Level);
             General.Sync();
             mBallista = mTent = mCart = true;   // пробный бой — со всеми машинами
             gAtk = General.Atk; gDef = General.Def; gSpd = General.Val(7) + General.ArtSpeed;
             spiritMax = 4 + General.Know + General.Val(5); spirit = spiritMax;
             fogRounds = 0; windRounds = 0; castThisRound = false; spellSel = -1; bookOpen = false; info = null;
-            autoOurs = false; finished = false; won = false; round = 0;
+            autoOurs = false; finished = false; won = false; round = 0; exitAsk = -1;
             int k = 1 + Profile.Cycle;
             // тестовый бой разработчика: каждый раз 7 случайных наших и 7 случайных врагов — так видно все живые модели
             int[] rowsT = { 0, 2, 4, 5, 6, 8, 10 };
@@ -478,6 +480,44 @@ namespace BladePath
         }
 
         /// <summary>Выкуп при сдаче («Герои 3»): половина цены уцелевших бойцов.</summary>
+        static int exitAsk = -1;   // 3 — бегство, 4 — сдача: окно подтверждения с ценой
+        /// <summary>Пункт 8 (владелец 29.11): цена бегства и сдачи — до решения. Плашка по центру, две кнопки одной ширины группой по центру.</summary>
+        static void DrawExitAsk()
+        {
+            bool flee = exitAsk == 3;
+            int ransom = Ransom();
+            int men = 0; foreach (Stack s in stacks) if (s.Alive && !s.enemy) men += s.count;
+            string head = flee ? "БЕГСТВО" : "СДАТЬСЯ";
+            string l1 = flee ? "Армия рассеется: " + men + " бойцов не вернутся." : "Выкуп " + ransom + " мон (есть " + Profile.Gold + ").";
+            string l2 = flee ? "Полководец уйдёт живым, мон не потратишь." : "Армия уцелеет: " + men + " бойцов вернутся в поместье.";
+            UiKit.Rect(new Rect(0f, 0f, W, 540f), new Color(0f, 0f, 0f, 0.45f));
+            Rect r = new Rect(W * 0.5f - 240f, 170f, 480f, 200f);
+            Texture2D plain = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
+            if (plain != null) BodySlice(r, plain, 0f, 1f, 0.07f); else UiKit.Rect(r, new Color(0.12f, 0.04f, 0.03f, 0.96f));
+            Label(new Rect(r.x + 40f, r.y + 24f, r.width - 80f, 30f), head, THead, Gold);
+            Label(new Rect(r.x + 50f, r.y + 62f, r.width - 100f, 20f), l1, TBody, Ink);   // две строки — ровно, без висящего слова
+            Label(new Rect(r.x + 50f, r.y + 84f, r.width - 100f, 20f), l2, TBody, Ink);
+            Texture2D sec = UiKit.Tex("UI/Battle/Kit/btn_secondary");
+            float bw = 150f, bh = 40f, gap = 16f, bx = r.center.x - bw - gap * 0.5f, by = r.yMax - bh - 34f;   // над нижней кромкой рамки, не на ней
+            string[] cap = { flee ? "БЕЖАТЬ" : "ЗАПЛАТИТЬ", "ОСТАТЬСЯ" };
+            for (int k = 0; k < 2; k++)
+            {
+                Rect b = new Rect(bx + k * (bw + gap), by, bw, bh);
+                bool ok = k == 1 || flee || Profile.Gold >= ransom;
+                Color oc = GUI.color; GUI.color = ok ? Color.white : new Color(1f, 1f, 1f, DisabledA);
+                if (sec != null) GUI.DrawTexture(b, sec); else UiKit.Rect(b, new Color(0.3f, 0.08f, 0.05f));
+                GUI.color = oc;
+                Label(new Rect(b.x + b.width * 0.12f, b.y + b.height * 0.22f, b.width * 0.76f, b.height * 0.59f), cap[k], TStrong, ok ? Ink : Dim);
+                if (!GUI.Button(b, GUIContent.none, GUIStyle.none) || !ok) continue;
+                if (k == 1) { exitAsk = -1; return; }
+                if (fromEstate) Estate.AfterBattle(!flee ? Survivors() : new List<KeyValuePair<int, int>>(), false);   // сдался — армия цела, бежал — рассеялась
+                finished = true; won = false; exitAsk = -1;
+                resultText = flee ? "Ты отступил. Армия рассеялась, полководец ушёл." : "Ты сдался и заплатил выкуп " + ransom + " мон: армия цела.";
+                if (!flee) Profile.AddGold(-ransom);
+                return;
+            }
+        }
+
         static int Ransom()
         {
             int v = 0;
@@ -661,7 +701,7 @@ namespace BladePath
             cur.defending = false;
             if (!cur.enemy && !cur.t.undead && Morale < 0 && Random.value < -Morale / 12f)
             {   // дурной дух: отряд дрогнул и пропускает ход
-                texts.Add(new Float { p = cur.pos + new Vector2(0f, -R * 2.6f), s = "ДРОГНУЛИ", t0 = BattleNow, col = new Color(0.7f, 0.6f, 1f) });
+                omens.Add(new Float { p = cur.pos, t0 = BattleNow, icon = 3 });   // поникшее знамя
                 Log(cur.t.name + ": дух пал — пропускают ход."); queue.RemoveAt(0); NextTurn(); return;
             }
             Flood(cur);
@@ -833,8 +873,10 @@ namespace BladePath
             }
             else if (!ranged) { a.lungeDir = (d.pos - a.pos).normalized; a.lunge = 1f; yield return 0.18f; }
             int dmg = Damage(a, d, ranged, false);
+            if (ranged && !a.t.magic && Covered(a, d)) texts.Add(new Float { p = d.pos + new Vector2(0f, -R * 2.6f), s = "УКРЫТИЕ", t0 = BattleNow, col = Dim });
+            else if (!ranged) { int fl = Flank(a, d); if (fl > 0) texts.Add(new Float { p = d.pos + new Vector2(0f, -R * 2.6f), s = fl == 2 ? "В ТЫЛ!" : "ФЛАНГ", t0 = BattleNow, col = Warm }); }
             bool lucky = !a.enemy && Luck > 0 && Random.value < Luck / 12f;   // удача («Герои»): двойной урон
-            if (lucky) { dmg *= 2; texts.Add(new Float { p = a.pos + new Vector2(0f, -R * 2.6f), s = "УДАЧА!", t0 = BattleNow, col = Good }); }
+            if (lucky) { dmg *= 2; omens.Add(new Float { p = a.pos, t0 = BattleNow, icon = 0 }); }   // подкова (пункт 31), вместо надписи
             int before = d.count;
             Hurt(d, dmg);
             if (!ranged) Burst("fx_slash_hit", d.pos + new Vector2(0f, -R * 1.1f), R * 3f, 36f);
@@ -874,7 +916,35 @@ namespace BladePath
             if (ranged && siege && Attacker(a) && (siegeDef ? d.c < WallC : d.c > WallC) && wallHp[d.r] > 0) m *= 0.5f;   // по защитникам за целой стеной
             if (!a.enemy) m *= 1f + General.Pct(ranged ? 0 : 1) + (ranged ? General.ArtRanged : 0f);   // «Стрельба» / «Нападение», артефакты стрелков
             if (!d.enemy) m *= 1f - General.Pct(2);               // «Доспехи»
+            if (!a.enemy && ranged && General.Spec == 1) m *= 1.15f;   // особенность «Мастер лука»
+            if (ranged && !a.t.magic && Covered(a, d)) m *= 0.5f;      // укрытие (пункт 7): камень, бревно, повозка, бочки, руины, частокол, бамбук между стрелком и целью
+            if (!ranged) { int fl = Flank(a, d); if (fl > 0) m *= (fl == 2 ? 1.5f : 1.25f) + (!a.enemy && General.Spec == 7 ? 0.15f : 0f); }   // фланг и тыл (пункт 19)
             return Mathf.Max(1, Mathf.RoundToInt(b * m));
+        }
+
+        // ---- укрытия и фланг (2026-11-29, пункты 7 и 19) ----
+        // ячейки атласа препятствий: 0–1 камни, 2 бревно, 3 пень, 4 повозка, 5 бочки и мешки, 6 фонарь, 7 святилище, 8 частокол, 9 руины, 10 пруд, 11 бамбук
+        static bool CoverCell(int z) { return z <= 5 || z == 8 || z == 9 || z == 11; }
+        /// <summary>Цель стоит вплотную к укрытию, и укрытие — со стороны стрелка (ближе к стрелку, чем цель): стрелы и пули — вполсилы.</summary>
+        static bool Covered(Stack a, Stack d)
+        {
+            foreach (Vector3Int o in rocks)
+            {
+                if (!CoverCell(o.z) || Dist(o.x, o.y, d.c, d.r) != 1) continue;
+                if (Dist(o.x, o.y, a.c, a.r) < Dist(d.c, d.r, a.c, a.r)) return true;
+            }
+            return false;
+        }
+        /// <summary>Пруд рядом с клеткой: шаг в неё стоит два хода (пункт 7).</summary>
+        static bool Marsh(int c, int r) { foreach (Vector3Int o in rocks) if (o.z == 10 && Dist(o.x, o.y, c, r) == 1) return true; return false; }
+        /// <summary>0 — в лоб; 1 — фланг (цель уже связана боем с другим нашим отрядом); 2 — тыл (бьём со спины: наши смотрят вправо, враги — влево).</summary>
+        static int Flank(Stack a, Stack d)
+        {
+            bool behind = d.enemy ? a.c > d.c : a.c < d.c;
+            if (behind && a.r == d.r) return 2;
+            foreach (Stack o in stacks)
+                if (o != a && o.Alive && o.enemy == a.enemy && Dist(o.c, o.r, d.c, d.r) == 1) return 1;
+            return behind ? 2 : 0;
         }
 
         static void Hurt(Stack d, int dmg, float reactionTime=.55f)
@@ -897,7 +967,7 @@ namespace BladePath
             {
                 s.moraleUsed = true;
                 queue.Insert(0, s);
-                texts.Add(new Float { p = s.pos + new Vector2(0f, -R * 2.6f), s = "БОЕВОЙ ДУХ!", t0 = BattleNow, col = Warm });
+                omens.Add(new Float { p = s.pos, t0 = BattleNow, icon = 1 });   // крылья
                 Log(s.t.name + ": боевой дух — ещё ход!");
             }
             NextTurn();
@@ -915,11 +985,11 @@ namespace BladePath
                     if (s.t.undead) und = true; else liv = true;
                 }
                 if (und && liv) m -= 1;   // живые рядом с нежитью — дух падает
-                return Mathf.Min(3, m + General.Val(3) + General.ArtMorale);
+                return Mathf.Min(3, m + General.Val(3) + General.ArtMorale + (General.Spec == 3 ? 1 : 0));   // «Знаменосец»
             }
         }
         /// <summary>Удача наших: храм поместья и святилище (пока — храм).</summary>
-        static int Luck { get { return (fromEstate ? Estate.D.level[4] : 0) + General.Val(4) + General.ArtLuck; } }
+        static int Luck { get { return (fromEstate ? Estate.D.level[4] : 0) + General.Val(4) + General.ArtLuck + (General.Spec == 4 ? 1 : 0); } }   // «Любимец удачи»
 
         static void Wait()
         {
@@ -942,8 +1012,8 @@ namespace BladePath
 
         static void Cast(Spell sp, Stack target, Vector2Int cell)
         {
-            if (castThisRound || spirit < sp.cost) return;
-            spirit -= sp.cost; castThisRound = true; spellSel = -1; bookOpen = false;
+            if (castThisRound || spirit < Cost(sp)) return;
+            spirit -= Cost(sp); castThisRound = true; spellSel = -1; bookOpen = false;
             GeneralCast();
             if (target != null && target.enemy && sp.target == 0)
             {   // сопротивление и иммунитеты («Герои 3»)
@@ -1867,7 +1937,7 @@ namespace BladePath
                 GUI.matrix=matrix;
             }
         }
-        static readonly List<Float> texts = new List<Float>(), casts = new List<Float>();
+        static readonly List<Float> texts = new List<Float>(), casts = new List<Float>(), omens = new List<Float>();   // omens — значки удачи и духа (UI/Battle/luck_morale 4×1: подкова, крылья, сломанная подкова, поникшее знамя)
         static readonly List<string> log = new List<string>();
         static void Log(string s) { log.Add(s); if (log.Count > 4) log.RemoveAt(0); }
         static Stack info;
@@ -1910,7 +1980,7 @@ namespace BladePath
             DrawFx();
             DrawFxSheets();
             DrawQueue();
-            bool modal=bookOpen||info!=null||finished;
+            bool modal=bookOpen||info!=null||finished||exitAsk>=0;
             bool enabled=GUI.enabled;GUI.enabled=enabled&&!modal&&!deploy;
             DrawHud();
             DrawBallistaButton();
@@ -1922,6 +1992,7 @@ namespace BladePath
             }
             GUI.enabled=enabled;
             if(finished) DrawResult();
+            else if(exitAsk>=0) DrawExitAsk();
             else if(bookOpen) DrawBook();
             else if(info!=null) DrawInfo();
             else if(!modal) HandleInput();
@@ -2180,6 +2251,18 @@ namespace BladePath
                 else UiKit.Rect(new Rect(f.p.x - tw * 0.5f, r.y + 2f, tw, r.height - 4f), new Color(0.05f, 0.02f, 0.01f, 0.62f * c.a));
                 UiKit.Text(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), f.s, THead, new Color(0f, 0f, 0f, c.a));
                 UiKit.Text(r, f.s, THead, c);
+            }
+            Texture2D om = UiKit.Tex("UI/Battle/luck_morale");
+            for (int i = omens.Count - 1; i >= 0; i--)
+            {   // как в «Героях»: значок вспыхивает над отрядом, чуть подрастает, всплывает и гаснет
+                Float f = omens[i]; float k = (now - f.t0) / 1.3f;
+                if (k >= 1f || om == null) { omens.RemoveAt(i); continue; }
+                float pop = k < 0.15f ? Mathf.Lerp(0.6f, 1.12f, k / 0.15f) : k < 0.25f ? Mathf.Lerp(1.12f, 1f, (k - 0.15f) / 0.1f) : 1f;
+                float sz = R * 2.1f * pop;
+                Vector2 c = f.p + new Vector2(0f, -R * 2.4f - k * 26f);
+                Color oc = GUI.color; GUI.color = new Color(1f, 1f, 1f, k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f);
+                GUI.DrawTextureWithTexCoords(new Rect(c.x - sz * 0.5f, c.y - sz * 0.5f, sz, sz), om, new Rect(f.icon * 0.25f, 0f, 0.25f, 1f));
+                GUI.color = oc;
             }
             for (int i = casts.Count - 1; i >= 0; i--)
             {
@@ -2490,16 +2573,7 @@ namespace BladePath
                     case 0: Wait(); break;
                     case 1: Defend(); break;
                     case 2: autoOurs = !autoOurs; Log(autoOurs ? "Автобой включён: отряды ходят сами." : "Автобой выключен."); break;
-                    case 3: case 4:
-                    {
-                        int ransom = Ransom();
-                        if (i == 4 && Profile.Gold < ransom) { Log("Выкуп " + ransom + " мон — не хватает."); break; }
-                        if (fromEstate) Estate.AfterBattle(i == 4 ? Survivors() : new List<KeyValuePair<int, int>>(), false);   // сдался — армия цела, бежал — рассеялась
-                        finished = true; won = false;
-                        resultText = i == 3 ? "Ты отступил. Армия рассеялась, полководец ушёл." : "Ты сдался и заплатил выкуп " + ransom + " мон: армия цела.";
-                        if (i == 4) Profile.AddGold(-ransom);
-                        break;
-                    }
+                    case 3: case 4: exitAsk = i; break;   // пункт 8: сперва — что потеряешь и сколько стоит, потом решение
                     case 5: bookOpen = !bookOpen; break;
                 }
             }
@@ -2526,7 +2600,8 @@ namespace BladePath
             Label(new Rect(x,oy0+31,w,27),line, TStrong, Gold,TextAnchor.MiddleLeft,true);
         }
 
-        static bool CanCast(Spell sp) { return Realm.Knows(System.Array.IndexOf(Spells, sp)) && !deploy && !castThisRound && spirit >= sp.cost && cur != null && !cur.enemy && !Busy && !finished; }
+        static int Cost(Spell sp) { return Mathf.Max(1, sp.cost - (General.Spec == 2 ? 1 : 0)); }   // особенность «Онмёдзи»
+        static bool CanCast(Spell sp) { return Realm.Knows(System.Array.IndexOf(Spells, sp)) && !deploy && !castThisRound && spirit >= Cost(sp) && cur != null && !cur.enemy && !Busy && !finished; }
         static void Select(int i)
         {
             Spell sp = Spells[i];
@@ -2590,7 +2665,7 @@ namespace BladePath
                 Rect cr = new Rect(c.x + rad * 0.28f, c.y + rad * 0.52f, rad * 0.9f, rad * 0.46f);
                 Texture2D cb = UiKit.Tex("UI/Battle/Kit/count_badge") ?? UiKit.Tex("UI/Battle/count_plaque");
                 if (cb != null) GUI.DrawTexture(cr, cb); else UiKit.Rect(cr, new Color(0.08f, 0.03f, 0.02f, 0.85f));
-                Label(new Rect(cr.x + cr.width * 0.2f, cr.y + cr.height * 0.23f, cr.width * 0.6f, cr.height * 0.52f), sp.cost.ToString(), TBody, can ? Gold : Dim);
+                Label(new Rect(cr.x + cr.width * 0.2f, cr.y + cr.height * 0.23f, cr.width * 0.6f, cr.height * 0.52f), Cost(sp).ToString(), TBody, can ? Gold : Dim);
                 // первое касание — описание, второе — применить
                 if (GUI.Button(ic, GUIContent.none, GUIStyle.none)) { if (bookFocus == i && can) { bookFocus = -1; Select(i); return; } bookFocus = i; }
             }
@@ -2620,7 +2695,7 @@ namespace BladePath
                 float x = r.x + 20f + (i % 3) * 190f, y = r.y + 44f + (i / 3) * 42f;
                 Rect ic = new Rect(x, y, 36f, 36f); bool can = CanCast(sp);
                 Color oc = GUI.color; GUI.color = can ? Color.white : new Color(1f, 1f, 1f, 0.4f); SpellIcon(ic, sp.icon); GUI.color = oc;
-                Label(new Rect(x + 40f, y, 140f, 36f), sp.name + " · " + sp.cost, TCaption, can ? Gold : Dim, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 40f, y, 140f, 36f), sp.name + " · " + Cost(sp), TCaption, can ? Gold : Dim, TextAnchor.MiddleLeft);
                 if (GUI.Button(new Rect(x, y, 180f, 38f), GUIContent.none, GUIStyle.none) && can) Select(i);
             }
             if (HudButton(new Rect(r.center.x - 70f, r.yMax - 40f, 140f, 32f), "ЗАКРЫТЬ", true, false)) bookOpen = false;

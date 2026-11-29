@@ -24,6 +24,22 @@ namespace BladePath
             public System.Collections.Generic.List<int> bag = new System.Collections.Generic.List<int>();
         }
 
+        // ---------------------------------------------------------------- особенность полководца (2026-11-29, «Герои 3», пункт 17)
+        // У каждого лица (портрет 0…7) — своя сильная черта; смена лица в окне полководца меняет и черту.
+        public static readonly string[] SpecNames = { "ВОЕВОДА АСИГАРУ", "МАСТЕР ЛУКА", "ОНМЁДЗИ", "ЗНАМЕНОСЕЦ", "ЛЮБИМЕЦ УДАЧИ", "ЖЕЛЕЗНАЯ СТЕНА", "ВИХРЬ", "ТАКТИК" };
+        public static readonly string[] SpecText =
+        {
+            "асигару и асигару-ветераны: +2 к атаке",
+            "лучники, тэппо и онмёдзи: урон +15%",
+            "умения стоят на 1 дух меньше",
+            "боевой дух войска +1",
+            "удача войска +1",
+            "все отряды: +1 к защите",
+            "все отряды: +1 к скорости",
+            "удар во фланг и в тыл: урон ещё +15%",
+        };
+        public static int Spec { get { return Mathf.Clamp(D.face, 0, 7); } }
+
         // ---------------------------------------------------------------- артефакты (иконки UI/artifacts 4×4)
         public const int SlotCount = 9, BagSize = 8;
         public static readonly string[] SlotNames = { "ГОЛОВА", "ШЕЯ", "ГРУДЬ", "ЛЕВАЯ РУКА", "ПРАВАЯ РУКА", "ПОЯС", "КОЛЬЦО", "КОЛЬЦО", "ОСОБОЕ" };
@@ -201,6 +217,18 @@ namespace BladePath
             Rect fr = Px(120, 95, 130, 130);
             DrawFace(fr);
             if (GUI.Button(fr, GUIContent.none, GUIStyle.none)) { D.face = (D.face + 1) % 8; Save(); }
+            // особенность — на плашке справа от заголовка (под портретом занято силуэтом и кольцами артефактов); меняется вместе с лицом
+            Texture2D pl = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
+            Rect sr = Px(1080, 70, 470, 70);
+            if (pl != null)
+            {
+                float cw = 0.07f * pl.width * sr.height / pl.height;
+                GUI.DrawTextureWithTexCoords(new Rect(sr.x, sr.y, cw + 0.6f, sr.height), pl, new Rect(0f, 0f, 0.07f, 1f));
+                GUI.DrawTextureWithTexCoords(new Rect(sr.x + cw, sr.y, sr.width - 2f * cw + 0.6f, sr.height), pl, new Rect(0.07f, 0f, 0.86f, 1f));
+                GUI.DrawTextureWithTexCoords(new Rect(sr.xMax - cw, sr.y, cw, sr.height), pl, new Rect(0.93f, 0f, 0.07f, 1f));
+            }
+            UiKit.Text(Px(1120, 80, 390, 24), SpecNames[Spec], 9.5f, Gold);
+            UiKit.Text(Px(1120, 106, 390, 22), SpecText[Spec], 8f, Ink);
             // основные параметры
             for (int i = 0; i < 4; i++)
             {
