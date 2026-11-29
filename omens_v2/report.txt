@@ -1,0 +1,13 @@
+ок   luck_1
+ок   luck_2
+ок   luck_3
+ок   luck_4
+ок   routed_1
+ок   routed_2
+ок   routed_3
+ок   routed_4
+ок   rear_1
+ок   rear_2
+ок   rear_3
+ок   rear_4
+готово: 12
