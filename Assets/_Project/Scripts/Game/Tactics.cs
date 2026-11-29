@@ -2252,17 +2252,17 @@ namespace BladePath
                 UiKit.Text(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), f.s, THead, new Color(0f, 0f, 0f, c.a));
                 UiKit.Text(r, f.s, THead, c);
             }
-            Texture2D om = UiKit.Tex("UI/Battle/luck_morale");
+            Texture2D omenTex = UiKit.Tex("UI/Battle/luck_morale");
             for (int i = omens.Count - 1; i >= 0; i--)
             {   // как в «Героях»: значок вспыхивает над отрядом, чуть подрастает, всплывает и гаснет
                 Float f = omens[i]; float k = (now - f.t0) / 1.3f;
-                if (k >= 1f || om == null) { omens.RemoveAt(i); continue; }
+                if (k >= 1f || omenTex == null) { omens.RemoveAt(i); continue; }
                 float pop = k < 0.15f ? Mathf.Lerp(0.6f, 1.12f, k / 0.15f) : k < 0.25f ? Mathf.Lerp(1.12f, 1f, (k - 0.15f) / 0.1f) : 1f;
                 float sz = R * 2.1f * pop;
                 Vector2 c = f.p + new Vector2(0f, -R * 2.4f - k * 26f);
-                Color oc = GUI.color; GUI.color = new Color(1f, 1f, 1f, k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f);
-                GUI.DrawTextureWithTexCoords(new Rect(c.x - sz * 0.5f, c.y - sz * 0.5f, sz, sz), om, new Rect(f.icon * 0.25f, 0f, 0.25f, 1f));
-                GUI.color = oc;
+                Color omenOc = GUI.color; GUI.color = new Color(1f, 1f, 1f, k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f);
+                GUI.DrawTextureWithTexCoords(new Rect(c.x - sz * 0.5f, c.y - sz * 0.5f, sz, sz), omenTex, new Rect(f.icon * 0.25f, 0f, 0.25f, 1f));
+                GUI.color = omenOc;
             }
             for (int i = casts.Count - 1; i >= 0; i--)
             {

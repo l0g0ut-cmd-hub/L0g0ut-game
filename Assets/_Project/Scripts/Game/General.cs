@@ -218,14 +218,14 @@ namespace BladePath
             DrawFace(fr);
             if (GUI.Button(fr, GUIContent.none, GUIStyle.none)) { D.face = (D.face + 1) % 8; Save(); }
             // особенность — на плашке справа от заголовка (под портретом занято силуэтом и кольцами артефактов); меняется вместе с лицом
-            Texture2D pl = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
-            Rect sr = Px(1080, 70, 470, 70);
-            if (pl != null)
+            Texture2D specPl = UiKit.Tex("UI/Battle/Kit/long_plaque_plain");
+            Rect specR = Px(1080, 70, 470, 70);
+            if (specPl != null)
             {
-                float cw = 0.07f * pl.width * sr.height / pl.height;
-                GUI.DrawTextureWithTexCoords(new Rect(sr.x, sr.y, cw + 0.6f, sr.height), pl, new Rect(0f, 0f, 0.07f, 1f));
-                GUI.DrawTextureWithTexCoords(new Rect(sr.x + cw, sr.y, sr.width - 2f * cw + 0.6f, sr.height), pl, new Rect(0.07f, 0f, 0.86f, 1f));
-                GUI.DrawTextureWithTexCoords(new Rect(sr.xMax - cw, sr.y, cw, sr.height), pl, new Rect(0.93f, 0f, 0.07f, 1f));
+                float specCw = 0.07f * specPl.width * specR.height / specPl.height;
+                GUI.DrawTextureWithTexCoords(new Rect(specR.x, specR.y, specCw + 0.6f, specR.height), specPl, new Rect(0f, 0f, 0.07f, 1f));
+                GUI.DrawTextureWithTexCoords(new Rect(specR.x + specCw, specR.y, specR.width - 2f * specCw + 0.6f, specR.height), specPl, new Rect(0.07f, 0f, 0.86f, 1f));
+                GUI.DrawTextureWithTexCoords(new Rect(specR.xMax - specCw, specR.y, specCw, specR.height), specPl, new Rect(0.93f, 0f, 0.07f, 1f));
             }
             UiKit.Text(Px(1120, 80, 390, 24), SpecNames[Spec], 9.5f, Gold);
             UiKit.Text(Px(1120, 106, 390, 22), SpecText[Spec], 8f, Ink);
