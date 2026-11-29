@@ -1432,12 +1432,39 @@ namespace BladePath
             }
             float sink = deadK > 0.01f ? 0f : Mathf.Max(0f, (ft.position.y + baseLocalPos.y) - transform.position.y);
             if (deadK > 0.01f) lunge = 0f;
+            // Зоны по горизонтали — за костями модели (2026-11-29). Замер Combat QA: голова модели стоит на 7–12 см ближе к герою,
+            // чем зона «голова», а в стойках, отходах и покачиваниях тело уходит от корня бойца ещё дальше — клинок проходил сквозь
+            // видимую фигуру (владелец: «по алому самураю и выпадом иногда не попадёшь»). Верх (торс, руки) — за грудью, голова —
+            // за головой (и по высоте), ноги — за тазом; разнос рук и ног в стороны сохраняется. Выпад кости уже содержат.
+            int torso = -1, legA = -1, legB = -1;
+            for (int i = 0; i < zoneBase.Length; i++)
+            {
+                BodyZone z = fighter.zones[i]; if (z == null) continue;
+                if (z.zoneId == BodyZoneId.Torso) torso = i;
+                else if (z.zoneId == BodyZoneId.LegLeft) legA = i;
+                else if (z.zoneId == BodyZoneId.LegRight) legB = i;
+            }
             for (int i = 0; i < zoneBase.Length; i++)
             {
                 BodyZone z = fighter.zones[i];
                 if (z == null) continue;
                 bool leg = z.zoneId == BodyZoneId.LegLeft || z.zoneId == BodyZoneId.LegRight;
-                z.transform.localPosition = zoneBase[i] + new Vector3(0f, -sink * (leg ? 0.5f : 1f), lunge);
+                Vector3 p = zoneBase[i] + new Vector3(0f, -sink * (leg ? 0.5f : 1f), lunge);
+                Transform parent = z.transform.parent;
+                Transform bone = z.zoneId == BodyZoneId.Head ? head : leg ? hips : chest;
+                if (parent != null && bone != null && deadK <= 0.01f)
+                {
+                    Vector3 b = parent.InverseTransformPoint(bone.position);
+                    Vector3 group = z.zoneId == BodyZoneId.Head ? zoneBase[i]
+                        : leg ? (legA >= 0 && legB >= 0 ? (zoneBase[legA] + zoneBase[legB]) * 0.5f : zoneBase[i])
+                        : torso >= 0 ? zoneBase[torso] : zoneBase[i];
+                    Vector3 spread = zoneBase[i] - group;   // разнос рук и ног от середины группы
+                    Vector3 f = new Vector3(b.x + spread.x, p.y, b.z + spread.z);
+                    if (z.zoneId == BodyZoneId.Head) f.y = b.y + 0.05f;   // голова — и по высоте: кость головы — у основания черепа, середина зоны на 5 см выше (у они и сёгуна зона была на 10–14 см ниже головы)
+                    Vector3 d = f - p;                            // защита от рывков кости (рэгдолл, телепорт): не дальше 0,5 м от прежнего места
+                    p += Vector3.ClampMagnitude(d, 0.5f);
+                }
+                z.transform.localPosition = p;
             }
             Physics.SyncTransforms();
         }
