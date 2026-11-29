@@ -196,8 +196,10 @@ namespace BladePath
                     {
                         int f = D.owned.Contains(i) ? 0 : D.enemyOwned.Contains(i) ? 4 : 7;
                         // флаг крупнее и над постройкой, на шесте (владелец 30.11: захватил шахту — флага не видно, «мелкий или под чем-то»)
-                        Rect fr = new Rect(r.xMax - w * 0.34f, r.y - h * 0.62f, w * 0.34f, h * 0.68f);
-                        UiKit.Rect(new Rect(fr.x + fr.width * 0.5f - 1.2f, fr.y + fr.height * 0.06f, 2.4f, fr.height + h * 0.42f), new Color(0.16f, 0.1f, 0.06f, 1f));   // шест до земли
+                        // ячейка флага квадратная (знамя — в её середине): рисуем квадратом, иначе знамя сжималось в узкую полосу (владелец 30.11)
+                        float fs = h * 0.9f;
+                        Rect fr = new Rect(r.xMax - fs * 0.62f, r.y - fs * 0.55f, fs, fs);
+                        UiKit.Rect(new Rect(fr.x + fs * 0.5f - 1.2f, fr.y + fs * 0.08f, 2.4f, fs * 0.55f + h * 0.5f), new Color(0.16f, 0.1f, 0.06f, 1f));   // шест до земли
                         GUI.DrawTextureWithTexCoords(fr, flags, Cell(f, 4, 2));
                     }
                     // численность отряда («несколько», «стая», «толпа»…) на карте не пишем — она в карточке точки (владелец 30.11)
