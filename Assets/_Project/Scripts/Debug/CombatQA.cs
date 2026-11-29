@@ -142,6 +142,7 @@ namespace BladePath
 
             yield return Skins();
             yield return PlayerAttacks();
+            yield return OverheadPerSkin();
             yield return JumpStrikes();
             yield return Chains();
             yield return EnemyAttacks();
@@ -325,6 +326,49 @@ namespace BladePath
                     bool bad = st.phantomStrike > PhantomMax || (dist < 1.5f && !landed);
                     if (bad) Fail(s); else Line(s + "|PASS");
                 }
+            attackerNow = null;
+        }
+
+        /// <summary>
+        /// Удар сверху героя по каждому облику врага (владелец 29.11: «по алому самураю ударом сверху хуй попадёшь» — облик 0).
+        /// Для облика: голова скелета против зоны «голова», верх и низ зон; удар сверху на 4 дистанциях — контакт, зона, урон.
+        /// </summary>
+        IEnumerator OverheadPerSkin()
+        {
+            EnemySkins es = enemy.GetComponent<EnemySkins>();
+            int was = es != null ? es.Active : 0;
+            HashSet<GameObject> seen = new HashSet<GameObject>();
+            int n = es != null && es.models != null ? es.models.Length : 1;
+            for (int i = 0; i < n; i++)
+            {
+                string name = "single";
+                if (es != null) { if (es.models[i] == null || !seen.Add(es.models[i])) continue; es.Apply(i); name = es.models[i].name; }
+                yield return Place(1.3f);
+                HeroRigDriver rig = es != null && es.models[i] != null ? es.models[i].GetComponent<HeroRigDriver>() : null;
+                StringBuilder zs = new StringBuilder();
+                if (enemy.zones != null)
+                    foreach (BodyZone z in enemy.zones)
+                    {
+                        if (z == null) continue;
+                        Collider c = z.GetComponent<Collider>();
+                        if (c != null) zs.AppendFormat("{0}:{1:F2}…{2:F2} ", z.zoneId, c.bounds.min.y - enemy.transform.position.y, c.bounds.max.y - enemy.transform.position.y);
+                    }
+                Line(string.Format("overskin|{0}|{1}|голова скелета {2:F2} м, грудь {3:F2} м|зоны {4}", i, name,
+                    rig != null && rig.head != null ? rig.head.position.y - enemy.transform.position.y : -1f,
+                    rig != null && rig.chest != null ? rig.chest.position.y - enemy.transform.position.y : -1f, zs));
+                foreach (float dist in new[] { 1.1f, 1.3f, 1.5f, 1.7f })
+                {
+                    yield return Place(dist);
+                    ResetCounters(player);
+                    SwingStat st = new SwingStat();
+                    if (!player.Attack(AttackType.Overhead)) { Line("overskin|" + i + "|d" + dist.ToString("F1") + "|удар не начался"); continue; }
+                    Strip strip = i == 0 && Mathf.Approximately(dist, 1.3f) ? new Strip(this, player, "overhead_skin0_d1.3", 4) : null;
+                    yield return RunSwing(player, st, null, strip);
+                    if (strip != null) strip.Save();
+                    Line("overskin|" + i + "|" + name + "|d" + dist.ToString("F1") + "|" + Outcome(st));
+                }
+            }
+            if (es != null) es.Apply(was);
             attackerNow = null;
         }
 
