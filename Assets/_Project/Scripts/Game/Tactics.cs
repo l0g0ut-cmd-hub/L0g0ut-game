@@ -52,6 +52,7 @@ namespace BladePath
             public string portrait;         // путь к портрету (свой — по ячейке атласа отрядов)
             public string live;             // живая 3D-модель с клипами Meshy: Resources/Units/<live> (+ <live>_albedo); нет — снимок
             public float liveH = 1.7f;      // рост на поле, м
+            public float liveW = 0f;        // наибольший размах на поле, м (крылья тэнгу), 0 — без ограничения
             public int cell = -1;           // ячейка UI/Battle/unit_portraits (4×3)
             public bool up;                 // улучшенный отряд («Герои 3»): портрет из UI/Battle/unit_portraits2
             public int model;               // ≥0 — облик врага (EnemySkins), −1…−3 — облик странника (PlayerSkins 0…2), −99 — нет модели
@@ -104,8 +105,8 @@ namespace BladePath
             new UnitType("Сёгун", 16, 16, 20, 30, 180, 6, 0, 3) { portrait = "UI/portrait_shogun", live = "unit_shogun", liveH = 1.85f, dbl = true, unlimRet = true, undead = true, resist = 0.3f },
             new UnitType("Ронины", 7, 6, 3, 5, 18, 6, 0, 1) { portrait = "UI/portrait_ronin", live = "unit_ronin" },
             new UnitType("Алый самурай", 11, 10, 7, 12, 45, 6, 0, 0) { portrait = "UI/portrait_red_samurai", live = "unit_crimson", liveH = 1.78f, dbl = true },
-            new UnitType("Тэнгу-воины", 8, 5, 3, 6, 18, 9, 0, 1) { atlasCell = 6, portrait = "UI/portrait_tengu", fly = true, live = "unit_tengu" },
-            new UnitType("Дайтэнгу", 13, 10, 8, 14, 50, 9, 8, 1) { atlasCell = 6, portrait = "UI/portrait_daitengu", fly = true, magic = true, resist = 0.3f, live = "unit_daitengu", liveH = 2f },
+            new UnitType("Тэнгу-воины", 8, 5, 3, 6, 18, 9, 0, 1) { atlasCell = 6, portrait = "UI/portrait_tengu", fly = true, live = "unit_tengu", liveW = 1.5f },
+            new UnitType("Дайтэнгу", 13, 10, 8, 14, 50, 9, 8, 1) { atlasCell = 6, portrait = "UI/portrait_daitengu", fly = true, magic = true, resist = 0.3f, live = "unit_daitengu", liveH = 2f, liveW = 1.8f },
         };
 
         public static string UnitName(int u) { return Ours[Mathf.Clamp(u, 0, Ours.Length - 1)].name; }
@@ -1417,6 +1418,13 @@ namespace BladePath
                 s.go = go; s.an = go.GetComponentInChildren<Animation>();
                 bool dog = s.t.cell == 11;
                 if (s.figureProfile != null) s.figureProfile.Fit(figure);
+                if (s.t.liveW > 0f)
+                {   // размах крыльев (поперёк взгляда — к соседним рядам) не шире liveW: раскрытые крылья тэнгу накрывали соседних бойцов (владелец 29.11)
+                    Bounds wb = new Bounds(); bool wf = true;
+                    foreach (Renderer r in figure.GetComponentsInChildren<Renderer>()) { if (wf) wb = r.bounds; else wb.Encapsulate(r.bounds); wf = false; }
+                    float span = Mathf.Max(wb.size.z, 0.01f);
+                    if (!wf && span > s.t.liveW) go.transform.localScale *= s.t.liveW / span;
+                }
                 else if (dog)
                 {
                     // Retain the approved dog rig, scale and cycle.
