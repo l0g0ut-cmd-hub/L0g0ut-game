@@ -1,0 +1,4 @@
+commit=ce1ca0cb0f497b81e0d53792e875b7fe4440c281
+source=bladepath-development
+workflow=46327892573
+type=COMPOSITION PREVIEW (NOT Android screen capture)
